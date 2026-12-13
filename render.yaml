@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: felecian-2k27
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: UPI_ID
+        sync: false
+      - key: UPI_NAME
+        value: FELECIAN-2K27 ECE
+      - key: ADMIN_KEY
+        sync: false
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: WHATSAPP_GROUP_LINK
+        sync: false
