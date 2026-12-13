@@ -301,9 +301,14 @@ function getWhatsAppGroupLink() {
   return raw;
 }
 
+function getEmailCredentials() {
+  const user = String(process.env.GMAIL_USER || '').trim();
+  const pass = String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+  return { user, pass };
+}
+
 function hasValidEmailConfig() {
-  const user = process.env.GMAIL_USER || '';
-  const pass = process.env.GMAIL_APP_PASSWORD || '';
+  const { user, pass } = getEmailCredentials();
   return (
     Boolean(user) &&
     Boolean(pass) &&
@@ -312,46 +317,77 @@ function hasValidEmailConfig() {
   );
 }
 
-async function sendConfirmationEmail(registration) {
+function getRequestBaseUrl(req) {
+  if (process.env.PUBLIC_BASE_URL) {
+    return String(process.env.PUBLIC_BASE_URL).trim().replace(/\/+$/, '');
+  }
+  if (req && req.headers) {
+    const protoRaw = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+      return `${protoRaw || 'https'}://${host}`;
+    }
+  }
+  return '';
+}
+
+function createSmtpTransporter(user, pass, mode = 'smtps') {
+  const common = {
+    host: 'smtp.gmail.com',
+    family: 4,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 15000,
+    auth: { user, pass },
+    tls: { minVersion: 'TLSv1.2' }
+  };
+  if (mode === 'starttls') {
+    return nodemailer.createTransport({
+      ...common,
+      port: 587,
+      secure: false,
+      requireTLS: true
+    });
+  }
+  return nodemailer.createTransport({
+    ...common,
+    port: 465,
+    secure: true
+  });
+}
+
+async function sendConfirmationEmailDetailed(registration, options = {}) {
   if (!hasValidEmailConfig()) {
     console.log(
       `[Email skipped - SMTP not configured] Registration ${registration.registrationId} (${registration.email}) tokens: ${registration.foodTokens.map((t) => t.code).join(', ')}`
     );
-    return false;
+    return { ok: false, error: 'Gmail SMTP is not configured.' };
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.GMAIL_USER,
-        pass: process.env.GMAIL_APP_PASSWORD
-      }
-    });
+  const { user, pass } = getEmailCredentials();
+  const baseUrl = String(options.baseUrl || '').trim().replace(/\/+$/, '');
 
+  try {
     const tokenLines = registration.foodTokens
       .map((t) => `  - ${t.code} (${t.personName})`)
       .join('\n');
-
-    const tokenHtml = registration.foodTokens
-      .map(
-        (t) =>
-          `<li style="margin:6px 0;"><strong style="font-family:monospace;font-size:15px;color:#0f172a;">${escapeHtml(t.code)}</strong> &mdash; ${escapeHtml(t.personName)}</li>`
-      )
-      .join('');
 
     const paymentLabel = registration.paymentMethod === 'SPOT_CASH'
       ? 'On-Spot Cash'
       : (registration.paymentMethod === 'SPOT_UPI' ? 'On-Spot UPI' : 'UPI QR');
 
-    const greetingLine = `Dear ${registration.name}, welcome to FELECIAN-2K27! Congratulations — your registration and payment (${paymentLabel}) have been confirmed by the Department of ECE, Annapoorana Engineering College, Salem.`;
+    const greetingLine = `Dear ${registration.name}, your registration and payment (${paymentLabel}) for FELECIAN-2K27 have been confirmed by the Department of ECE, Annapoorana Engineering College, Salem.`;
 
     const whatsappGroupLink = getWhatsAppGroupLink();
 
     const attachments = [];
     const logoPath = path.join(__dirname, 'public', 'aec-logo.jpg');
-    const hasLogo = fs.existsSync(logoPath);
-    if (hasLogo) {
+    const hasLocalLogo = fs.existsSync(logoPath);
+    const logoSrc = baseUrl
+      ? `${baseUrl}/aec-logo.jpg`
+      : (hasLocalLogo ? 'cid:aeclogo' : '');
+
+    if (!baseUrl && hasLocalLogo) {
       attachments.push({
         filename: 'aec-logo.jpg',
         path: logoPath,
@@ -365,21 +401,33 @@ async function sendConfirmationEmail(registration) {
       color: { dark: '#0f172a', light: '#ffffff' }
     });
     attachments.push({
-      filename: `${registration.registrationId}.png`,
+      filename: `${registration.registrationId}-pass-qr.png`,
       content: passQrBuffer,
+      contentType: 'image/png',
       cid: 'passqr'
     });
 
     const idCardHtmlBlocks = [];
+    const idCardTextLinks = [];
     const personNamesList = (Array.isArray(registration.participantNames) && registration.participantNames.length)
       ? registration.participantNames
       : [registration.name];
     const personGendersList = Array.isArray(registration.participantGenders) ? registration.participantGenders : [];
+    const regIdEncoded = encodeURIComponent(String(registration.registrationId || ''));
+    const phoneEncoded = encodeURIComponent(String(registration.phone || ''));
 
     for (let i = 0; i < personNamesList.length; i++) {
       const personName = personNamesList[i];
       const personGender = personGendersList[i] || registration.gender || 'Other';
-      const idCid = `idcard${i}`;
+      const personNum = i + 1;
+      const cardFilename = `FELECIAN-2K27-ID-${registration.registrationId}-${personNum}.png`;
+      const downloadHref = baseUrl
+        ? `${baseUrl}/api/id-card/${regIdEncoded}?person=${personNum}&phone=${phoneEncoded}&download=1`
+        : '';
+      const previewSrc = baseUrl
+        ? `${baseUrl}/api/id-card/${regIdEncoded}?person=${personNum}&phone=${phoneEncoded}`
+        : `cid:idcard${i}`;
+
       try {
         const cardBuf = await renderIdCardPngBuffer({
           registrationId: registration.registrationId,
@@ -390,15 +438,30 @@ async function sendConfirmationEmail(registration) {
           qrValue: registration.registrationId,
           variantIndex: i
         });
+        // Attach ID card as a real downloadable PNG attachment (Gmail shows it in the attachment bar)
         attachments.push({
-          filename: `FELECIAN-2K27-ID-${registration.registrationId}-${i + 1}.png`,
+          filename: cardFilename,
           content: cardBuf,
-          cid: idCid
+          contentType: 'image/png',
+          contentDisposition: 'attachment'
         });
+        if (!baseUrl) {
+          attachments.push({
+            filename: `inline-${cardFilename}`,
+            content: cardBuf,
+            contentType: 'image/png',
+            cid: `idcard${i}`
+          });
+        }
+        if (downloadHref) {
+          idCardTextLinks.push(`  - ${personName} (${personGender}): ${downloadHref}`);
+        }
         idCardHtmlBlocks.push(`
-          <div style="margin:10px 0;text-align:center;">
-            <img src="cid:${idCid}" width="320" alt="ID Card - ${escapeHtml(personName)}" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto;border-radius:16px;border:1px solid #cbd5e1;">
-            <div style="font-size:11px;color:#64748b;margin-top:5px;">Participant ID Card (${i + 1} of ${personNamesList.length}) &bull; Attached as downloadable PNG</div>
+          <div style="margin:12px 0;text-align:center;">
+            <img src="${escapeHtml(previewSrc)}" width="320" alt="ID Card - ${escapeHtml(personName)}" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto;border-radius:16px;border:1px solid #cbd5e1;">
+            <div style="font-size:12px;font-weight:700;color:#0f172a;margin-top:8px;">${escapeHtml(personName)} (${escapeHtml(personGender)}) &bull; Card ${personNum} of ${personNamesList.length}</div>
+            ${downloadHref ? `<div style="margin-top:8px;"><a href="${escapeHtml(downloadHref)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#7F2220;color:#ffffff;text-decoration:none;font-weight:bold;font-size:12px;padding:8px 16px;border-radius:999px;">Download ID Card (PNG)</a></div>` : ''}
+            <div style="font-size:11px;color:#64748b;margin-top:5px;">Also attached below as ${escapeHtml(cardFilename)}</div>
           </div>
         `);
       } catch (cardErr) {
@@ -418,6 +481,7 @@ async function sendConfirmationEmail(registration) {
       attachments.push({
         filename: `${tok.code}.png`,
         content: buf,
+        contentType: 'image/png',
         cid
       });
       foodQrBlocks.push(`
@@ -441,7 +505,7 @@ async function sendConfirmationEmail(registration) {
     }
 
     const textBody = [
-      `FELECIAN-2K27 Registration Confirmed — Welcome!`,
+      `FELECIAN-2K27 Registration Pass & ID Card`,
       `Department of ECE, Annapoorana Engineering College, Salem`,
       ``,
       greetingLine,
@@ -457,12 +521,13 @@ async function sendConfirmationEmail(registration) {
       `Events: ${registration.selectedEvents.join(', ')}`,
       registration.paperOrProjectTitle ? `Paper / Project Title: ${registration.paperOrProjectTitle}` : '',
       ``,
+      idCardTextLinks.length ? `Download Participant ID Card(s):\n${idCardTextLinks.join('\n')}\n` : '',
       `Your Food Tokens (valid for snacks and lunch once per token):`,
       tokenLines,
       whatsappGroupLink ? `\nJoin FELECIAN-2K27 Official WhatsApp Group for event updates & schedules:\n${whatsappGroupLink}` : '',
       ``,
       `Reporting Desk: ECE Block Ground Floor from 8:45 AM on Symposium Day.`,
-      `This pass is exclusively for you.`,
+      `This ticket is exclusively for you.`,
       ``,
       `We look forward to seeing you at FELECIAN-2K27!`
     ]
@@ -497,7 +562,7 @@ async function sendConfirmationEmail(registration) {
           <!-- Top College & Symposium Header -->
           <tr>
             <td style="padding:24px 22px 14px;text-align:center;background:#ffffff;">
-              ${hasLogo ? `<img src="cid:aeclogo" width="54" height="54" alt="AEC Logo" style="display:block;margin:0 auto 8px;border-radius:10px;border:1px solid #e2e8f0;padding:2px;">` : ''}
+              ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" width="54" height="54" alt="AEC Logo" style="display:block;margin:0 auto 8px;border-radius:10px;border:1px solid #e2e8f0;padding:2px;">` : ''}
               <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#0891b2;text-transform:uppercase;">Department of ECE &bull; Annapoorana Engineering College</div>
               <div style="font-size:22px;font-weight:800;color:#0f172a;margin:4px 0 4px;letter-spacing:0.02em;">FELECIAN-2K27</div>
               <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Confirmed Pass</div>
@@ -511,7 +576,7 @@ async function sendConfirmationEmail(registration) {
                 <tr>
                   <td width="62" style="vertical-align:top;padding-right:12px;">
                     <div style="width:56px;height:56px;border:1px solid #e2e8f0;border-radius:12px;text-align:center;line-height:56px;background:#f8fafc;">
-                      ${hasLogo ? `<img src="cid:aeclogo" width="44" height="44" alt="FELECIAN" style="vertical-align:middle;border-radius:6px;">` : '<span style="font-weight:800;color:#0891b2;">ECE</span>'}
+                      <span style="font-weight:800;font-size:13px;color:#0891b2;">ECE</span>
                     </div>
                   </td>
                   <td style="vertical-align:top;">
@@ -600,7 +665,7 @@ async function sendConfirmationEmail(registration) {
           ${idCardHtmlBlocks.length > 0 ? `
           <tr>
             <td style="padding:10px 22px 12px;">
-              <div style="font-size:12px;font-weight:700;color:#7F2220;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:6px;">Official Participant ID Card${idCardHtmlBlocks.length > 1 ? 's' : ''} (Downloadable)</div>
+              <div style="font-size:12px;font-weight:700;color:#7F2220;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:6px;">Official Participant ID Card${idCardHtmlBlocks.length > 1 ? 's' : ''}</div>
               ${idCardHtmlBlocks.join('')}
             </td>
           </tr>
@@ -629,20 +694,68 @@ async function sendConfirmationEmail(registration) {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: `"FELECIAN-2K27 ECE" <${process.env.GMAIL_USER}>`,
+    const mailPayload = {
+      from: `"FELECIAN-2K27 ECE" <${user}>`,
+      replyTo: user,
       to: registration.email,
-      subject: `FELECIAN-2K27 Ticket & Greetings (${registration.registrationId})`,
+      subject: `FELECIAN-2K27 Pass & ID Card (${registration.registrationId})`,
       text: textBody,
       html: htmlBody,
+      headers: {
+        'X-Auto-Response-Suppress': 'OOF, AutoReply'
+      },
       attachments
-    });
+    };
 
-    return true;
+    let info = null;
+    try {
+      const transporter465 = createSmtpTransporter(user, pass, 'smtps');
+      info = await transporter465.sendMail(mailPayload);
+    } catch (primaryErr) {
+      console.warn(`Primary SMTP 465 failed for ${registration.registrationId}, retrying via 587 STARTTLS:`, primaryErr.message);
+      const transporter587 = createSmtpTransporter(user, pass, 'starttls');
+      info = await transporter587.sendMail(mailPayload);
+    }
+
+    if (Array.isArray(info.rejected) && info.rejected.length > 0) {
+      const errMsg = `Recipient rejected by SMTP: ${info.rejected.join(', ')}`;
+      console.error('Email rejected:', registration.registrationId, errMsg);
+      return { ok: false, error: errMsg };
+    }
+
+    return {
+      ok: true,
+      messageId: info.messageId || '',
+      response: info.response || ''
+    };
   } catch (err) {
-    console.error('Failed to send confirmation email:', err.message);
-    return false;
+    console.error('Failed to send confirmation email:', registration.registrationId, err.code || '', err.message);
+    return {
+      ok: false,
+      error: [err.code, err.message].filter(Boolean).join(': ') || 'SMTP send failed'
+    };
   }
+}
+
+async function deliverAndRecordConfirmationEmail(record, req) {
+  const result = await sendConfirmationEmailDetailed(record, { baseUrl: getRequestBaseUrl(req) });
+  const nowIso = new Date().toISOString();
+  record.emailSent = Boolean(result.ok);
+  record.emailAttemptedAt = nowIso;
+  if (result.ok) {
+    record.emailSentAt = nowIso;
+    record.emailError = null;
+    if (result.messageId) record.emailMessageId = result.messageId;
+  } else {
+    record.emailError = result.error || 'Failed to send email.';
+  }
+  await saveRegistration(record);
+  return result;
+}
+
+async function sendConfirmationEmail(registration, options = {}) {
+  const result = await sendConfirmationEmailDetailed(registration, options);
+  return Boolean(result.ok);
 }
 
 function escapeHtml(str) {
@@ -1028,7 +1141,7 @@ app.post('/api/upi/submit', async (req, res) => {
 
   await saveRegistration(newRecord);
 
-  const emailSent = await sendConfirmationEmail(newRecord);
+  const emailResult = await deliverAndRecordConfirmationEmail(newRecord, req);
 
   return res.status(201).json({
     ok: true,
@@ -1054,7 +1167,8 @@ app.post('/api/upi/submit', async (req, res) => {
     abstractOrLink: newRecord.abstractOrLink || '',
     foodTokens: newRecord.foodTokens,
     checkedInAt: newRecord.checkedInAt || null,
-    emailSent
+    emailSent: emailResult.ok,
+    emailError: emailResult.ok ? null : (emailResult.error || null)
   });
 });
 
@@ -1292,15 +1406,16 @@ app.post('/api/admin/approve-upi', requireAdminKey, async (req, res) => {
     return res.status(404).json({ ok: false, error: 'Failed to finalize registration.' });
   }
 
-  let emailSent = false;
+  let emailResult = { ok: false, error: null };
   if (result.newlyPaid) {
-    emailSent = await sendConfirmationEmail(result.record);
+    emailResult = await deliverAndRecordConfirmationEmail(result.record, req);
   }
 
   return res.json({
     ok: true,
     emailConfigured: hasValidEmailConfig(),
-    emailSent,
+    emailSent: emailResult.ok,
+    emailError: emailResult.ok ? null : (emailResult.error || null),
     registration: result.record
   });
 });
@@ -1325,15 +1440,61 @@ app.post('/api/admin/resend-email', requireAdminKey, async (req, res) => {
     return res.status(404).json({ ok: false, error: `Paid registration "${regId}" not found.` });
   }
 
-  const emailSent = await sendConfirmationEmail(reg);
-  if (!emailSent) {
+  const emailResult = await deliverAndRecordConfirmationEmail(reg, req);
+  if (!emailResult.ok) {
     return res.status(502).json({
       ok: false,
-      error: 'Failed to send email via Gmail SMTP. Check GMAIL_USER, GMAIL_APP_PASSWORD, and server logs.'
+      error: `Failed to send email via Gmail SMTP: ${emailResult.error || 'Check GMAIL_USER and GMAIL_APP_PASSWORD.'}`
     });
   }
 
   return res.json({ ok: true, emailSent: true, email: reg.email, registrationId: reg.registrationId });
+});
+
+app.post('/api/admin/resend-pending-emails', requireAdminKey, async (req, res) => {
+  if (!hasValidEmailConfig()) {
+    return res.status(503).json({
+      ok: false,
+      error: 'Gmail SMTP is not configured in .env yet (set GMAIL_USER and GMAIL_APP_PASSWORD).'
+    });
+  }
+
+  const includeAll = Boolean(req.body && req.body.includeAll);
+  const records = await loadRegistrations();
+  const targets = records
+    .filter((r) => r.status === 'PAID' && (includeAll || r.emailSent !== true))
+    .sort((a, b) => new Date(a.paidAt || a.createdAt) - new Date(b.paidAt || b.createdAt));
+
+  const results = [];
+  let sentCount = 0;
+  let failedCount = 0;
+
+  for (let i = 0; i < targets.length; i++) {
+    const reg = targets[i];
+    const emailResult = await deliverAndRecordConfirmationEmail(reg, req);
+    if (emailResult.ok) {
+      sentCount += 1;
+    } else {
+      failedCount += 1;
+    }
+    results.push({
+      registrationId: reg.registrationId,
+      email: reg.email,
+      ok: emailResult.ok,
+      error: emailResult.ok ? null : (emailResult.error || 'Failed')
+    });
+    if (i < targets.length - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+
+  return res.json({
+    ok: true,
+    attempted: targets.length,
+    sentCount,
+    failedCount,
+    results
+  });
 });
 
 app.post('/api/admin/reject-upi', requireAdminKey, async (req, res) => {
@@ -1443,10 +1604,11 @@ app.post('/api/admin/spot-register', requireAdminKey, async (req, res) => {
 
   await saveRegistration(draftRecord);
 
-  const emailSent = await sendConfirmationEmail(draftRecord);
+  const emailResult = await deliverAndRecordConfirmationEmail(draftRecord, req);
   return res.status(201).json({
     ok: true,
-    emailSent,
+    emailSent: emailResult.ok,
+    emailError: emailResult.ok ? null : (emailResult.error || null),
     registration: draftRecord
   });
 });

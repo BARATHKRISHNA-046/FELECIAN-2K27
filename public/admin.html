@@ -539,6 +539,7 @@
           </div>
           <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
             <span id="live-sync-status" class="sub-text" style="margin-right:0.25rem;">Live auto-refresh (15s)</span>
+            <button type="button" id="resend-unsent-btn" class="btn btn-ghost">Resend Unsent Mails</button>
             <button type="button" id="refresh-btn" class="btn btn-ghost">Refresh</button>
             <button type="button" id="csv-btn" class="btn btn-amber">Download CSV (Excel)</button>
           </div>
@@ -885,6 +886,14 @@
           : '';
         const modeBadge = formatPaymentBadge(r.paymentMethod);
         const utrInfo = r.utrNumber ? `<div class="sub-text">UTR: ${escapeHtml(r.utrNumber)}</div>` : '';
+        const mailBadge = r.emailSent === true
+          ? `<span class="badge badge-checked" style="margin-top:0.25rem;">Mail Sent</span>`
+          : (r.emailSent === false
+            ? `<span class="badge badge-pending" style="margin-top:0.25rem;background:#fee2e2;color:#b91c1c;" title="${escapeHtml(r.emailError || 'SMTP failed')}">Mail Failed</span>`
+            : `<span class="badge" style="margin-top:0.25rem;background:#e2e8f0;color:#475569;">Mail Unverified</span>`);
+        const mailErrorText = (r.emailSent === false && r.emailError)
+          ? `<div class="sub-text" style="color:#b91c1c;">${escapeHtml(r.emailError)}</div>`
+          : '';
         return `
         <tr>
           <td data-label="Pass & Payment">
@@ -904,6 +913,8 @@
           <td data-label="Contact">
             <div>${escapeHtml(r.email)}</div>
             <div class="sub-text">${escapeHtml(r.phone)}</div>
+            <div>${mailBadge}</div>
+            ${mailErrorText}
           </td>
           <td data-label="Events">${escapeHtml((r.selectedEvents || []).join(', '))}</td>
           <td data-label="Paper / Project">
@@ -986,6 +997,57 @@
     document.getElementById('refresh-btn').addEventListener('click', loadDashboard);
     document.getElementById('pending-refresh-btn').addEventListener('click', loadDashboard);
     document.getElementById('csv-btn').addEventListener('click', downloadCsv);
+
+    document.getElementById('resend-unsent-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('resend-unsent-btn');
+      const hasUnsent = allRegistrations.some((r) => r.emailSent !== true);
+      let includeAll = false;
+      if (!hasUnsent) {
+        if (allRegistrations.length === 0) {
+          showDashNotice('No paid registrations found.');
+          return;
+        }
+        if (!window.confirm('All paid registrations are already marked as Mail Sent. Resend emails to ALL participants anyway?')) {
+          return;
+        }
+        includeAll = true;
+      }
+
+      dashError.classList.add('hidden');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Sending Mails...';
+      try {
+        const res = await fetch('/api/admin/resend-pending-emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': adminKey
+          },
+          body: JSON.stringify({ includeAll })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          dashError.textContent = data.error || 'Could not resend emails.';
+          dashError.classList.remove('hidden');
+          return;
+        }
+        await loadDashboard();
+        if (data.failedCount > 0) {
+          const firstErr = (data.results || []).find((x) => !x.ok);
+          dashError.textContent = `Resent ${data.sentCount}/${data.attempted} emails. ${data.failedCount} failed${firstErr && firstErr.error ? `: ${firstErr.error}` : '.'}`;
+          dashError.classList.remove('hidden');
+        } else {
+          showDashNotice(`Sent ${data.sentCount} email(s) successfully.`);
+        }
+      } catch (err) {
+        dashError.textContent = 'Network error resending emails.';
+        dashError.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    });
 
     async function handlePendingAction(orderId, approve) {
       dashError.classList.add('hidden');
@@ -1344,8 +1406,8 @@
         await loadDashboard();
         const tokens = (data.registration.foodTokens || []).map((t) => t.code).join(', ');
         const mailNote = data.emailSent
-          ? `Greeting email sent to ${data.registration.email}`
-          : `Email NOT sent (check Gmail SMTP in .env)`;
+          ? `Greeting & ID card email sent to ${data.registration.email}`
+          : `Email NOT sent (${data.emailError || 'check Gmail SMTP settings'})`;
         showDashNotice(`On-spot pass created: ${data.registration.registrationId} • ${mailNote} | Food Tokens: ${tokens}`);
       } catch (err) {
         spotError.textContent = 'Network error creating on-spot registration.';
