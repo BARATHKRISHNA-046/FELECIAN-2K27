@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const nodemailer = require('nodemailer');
+const QRCode = require('qrcode');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -276,17 +277,69 @@ async function sendConfirmationEmail(registration) {
 
     const whatsappGroupLink = getWhatsAppGroupLink();
 
+    const attachments = [];
+    const logoPath = path.join(__dirname, 'public', 'aec-logo.jpg');
+    const hasLogo = fs.existsSync(logoPath);
+    if (hasLogo) {
+      attachments.push({
+        filename: 'aec-logo.jpg',
+        path: logoPath,
+        cid: 'aeclogo'
+      });
+    }
+
+    const passQrBuffer = await QRCode.toBuffer(String(registration.registrationId), {
+      width: 420,
+      margin: 2,
+      color: { dark: '#0f172a', light: '#ffffff' }
+    });
+    attachments.push({
+      filename: `${registration.registrationId}.png`,
+      content: passQrBuffer,
+      cid: 'passqr'
+    });
+
+    const foodQrBlocks = [];
+    for (let i = 0; i < (registration.foodTokens || []).length; i++) {
+      const tok = registration.foodTokens[i];
+      const cid = `foodqr${i}`;
+      const buf = await QRCode.toBuffer(String(tok.code), {
+        width: 240,
+        margin: 1,
+        color: { dark: '#0f172a', light: '#ffffff' }
+      });
+      attachments.push({
+        filename: `${tok.code}.png`,
+        content: buf,
+        cid
+      });
+      foodQrBlocks.push(`
+        <td style="padding:8px;vertical-align:top;width:50%;">
+          <div style="border:1px dashed #cbd5e1;border-radius:12px;padding:10px;text-align:center;background:#f8fafc;">
+            <img src="cid:${cid}" width="96" height="96" alt="Food Token ${escapeHtml(tok.code)}" style="display:block;margin:0 auto 6px;">
+            <div style="font-family:monospace;font-size:13px;font-weight:bold;color:#0f172a;">${escapeHtml(tok.code)}</div>
+            <div style="font-size:11px;color:#475569;margin-top:2px;">${escapeHtml(tok.personName)}</div>
+          </div>
+        </td>
+      `);
+    }
+
+    const foodRowsHtml = [];
+    for (let i = 0; i < foodQrBlocks.length; i += 2) {
+      foodRowsHtml.push(`<tr>${foodQrBlocks[i]}${foodQrBlocks[i + 1] || '<td style="width:50%;"></td>'}</tr>`);
+    }
+
     const textBody = [
       `FELECIAN-2K27 Registration Confirmed — Welcome!`,
       `Department of ECE, Annapoorana Engineering College, Salem`,
       ``,
       greetingLine,
       ``,
-      `Registration ID: ${registration.registrationId}`,
+      `Booking / Registration ID: ${registration.registrationId}`,
       `Primary Participant: ${registration.name}`,
       `College: ${registration.college}`,
       `Department / Year: ${registration.department} / ${registration.year}`,
-      `Persons: ${registration.persons}`,
+      `Guests: ${registration.persons}`,
       `Payment Mode: ${paymentLabel}`,
       `Amount Paid: Rs ${registration.amount}`,
       registration.utrNumber ? `UPI UTR / Ref No: ${registration.utrNumber}` : '',
@@ -298,7 +351,7 @@ async function sendConfirmationEmail(registration) {
       whatsappGroupLink ? `\nJoin FELECIAN-2K27 Official WhatsApp Group for event updates & schedules:\n${whatsappGroupLink}` : '',
       ``,
       `Reporting Desk: ECE Block Ground Floor from 8:45 AM on Symposium Day.`,
-      `Please show this email or your Pass QR (also downloadable anytime via "Find My Pass" on the website) at the registration desk and food counter.`,
+      `This pass is exclusively for you.`,
       ``,
       `We look forward to seeing you at FELECIAN-2K27!`
     ]
@@ -307,50 +360,157 @@ async function sendConfirmationEmail(registration) {
 
     const whatsappHtmlBlock = whatsappGroupLink
       ? `
-        <div style="background:#ecfdf5;border:1px solid #34d399;border-radius:8px;padding:14px 16px;margin-top:16px;text-align:center;">
-          <p style="margin:0 0 10px;color:#065f46;font-size:14px;font-weight:bold;">Join the Official FELECIAN-2K27 WhatsApp Group for event announcements &amp; room details:</p>
-          <a href="${escapeHtml(whatsappGroupLink)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:10px 18px;border-radius:8px;">Join FELECIAN-2K27 WhatsApp Group</a>
-        </div>`
+        <tr>
+          <td style="padding:14px 24px 6px;text-align:center;">
+            <a href="${escapeHtml(whatsappGroupLink)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 22px;border-radius:999px;">Join FELECIAN-2K27 WhatsApp Group</a>
+          </td>
+        </tr>`
       : '';
 
+    const perforatedDivider = `
+      <tr>
+        <td style="padding:0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+            <tr>
+              <td width="14" style="width:14px;height:28px;background:#4f46e5;border-radius:0 14px 14px 0;font-size:0;line-height:0;">&nbsp;</td>
+              <td style="padding:0 8px;"><div style="border-top:2px dashed #cbd5e1;height:1px;line-height:1px;font-size:0;">&nbsp;</div></td>
+              <td width="14" style="width:14px;height:28px;background:#4f46e5;border-radius:14px 0 0 14px;font-size:0;line-height:0;">&nbsp;</td>
+            </tr>
+          </table>
+        </td>
+      </tr>`;
+
     const htmlBody = `
-      <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#0a1024;color:#e2e8f0;padding:24px;border-radius:12px;border:1px solid #1e293b;">
-        <h1 style="margin:0 0 6px;color:#22d3ee;font-size:22px;">Welcome to FELECIAN-2K27!</h1>
-        <p style="margin:0 0 14px;color:#94a3b8;font-size:13px;">Department of Electronics and Communication Engineering, Annapoorana Engineering College, Salem</p>
-        <p style="margin:0 0 18px;color:#e2e8f0;font-size:14px;line-height:1.55;">
-          Dear <strong>${escapeHtml(registration.name)}</strong>,<br>
-          Congratulations! Your registration and payment have been verified and confirmed. We are excited to welcome you to our National Level Technical Symposium.
-        </p>
-        <div style="background:#111a38;padding:16px;border-radius:8px;border:1px solid #22d3ee44;margin-bottom:16px;">
-          <p style="margin:0 0 6px;font-size:13px;color:#94a3b8;">Your Official Registration ID</p>
-          <p style="margin:0;font-size:24px;font-weight:bold;color:#fbbf24;font-family:monospace;">${escapeHtml(registration.registrationId)}</p>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:16px;">
-          <tr><td style="padding:6px 0;color:#94a3b8;">Name</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.name)}</td></tr>
-          <tr><td style="padding:6px 0;color:#94a3b8;">College</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.college)}</td></tr>
-          <tr><td style="padding:6px 0;color:#94a3b8;">Dept &amp; Year</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.department)} &bull; ${escapeHtml(registration.year)}</td></tr>
-          <tr><td style="padding:6px 0;color:#94a3b8;">Events</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.selectedEvents.join(', '))}</td></tr>
-          ${registration.paperOrProjectTitle ? `<tr><td style="padding:6px 0;color:#94a3b8;">Title</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.paperOrProjectTitle)}</td></tr>` : ''}
-          ${registration.utrNumber ? `<tr><td style="padding:6px 0;color:#94a3b8;">UPI UTR / Ref</td><td style="padding:6px 0;color:#f8fafc;font-family:monospace;">${escapeHtml(registration.utrNumber)}</td></tr>` : ''}
-          <tr><td style="padding:6px 0;color:#94a3b8;">Payment Mode</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(paymentLabel)}</td></tr>
-          <tr><td style="padding:6px 0;color:#94a3b8;">Amount Paid</td><td style="padding:6px 0;color:#22d3ee;font-weight:bold;">Rs ${registration.amount} (${registration.persons} ${registration.persons === 1 ? 'person' : 'persons'})</td></tr>
+      <div style="margin:0;padding:28px 12px;background:#4f46e5;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:22px;overflow:hidden;">
+          <!-- Top College & Symposium Header -->
+          <tr>
+            <td style="padding:22px 24px 14px;text-align:center;">
+              ${hasLogo ? `<img src="cid:aeclogo" width="54" height="54" alt="AEC Logo" style="display:block;margin:0 auto 8px;border-radius:10px;">` : ''}
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase;">Department of ECE &bull; Annapoorana Engineering College</div>
+              <div style="font-size:22px;font-weight:800;color:#0f172a;margin:4px 0 2px;letter-spacing:0.02em;">FELECIAN-2K27</div>
+              <div style="font-size:12px;color:#475569;">National Level Technical Symposium &bull; Salem</div>
+            </td>
+          </tr>
+
+          <!-- Event Details Row -->
+          <tr>
+            <td style="padding:6px 24px 14px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="64" style="vertical-align:top;padding-right:12px;">
+                    <div style="width:60px;height:60px;border:1px solid #e2e8f0;border-radius:10px;text-align:center;line-height:60px;background:#f8fafc;">
+                      ${hasLogo ? `<img src="cid:aeclogo" width="48" height="48" alt="FELECIAN" style="vertical-align:middle;border-radius:6px;">` : '<span style="font-weight:800;color:#4f46e5;">ECE</span>'}
+                    </div>
+                  </td>
+                  <td style="vertical-align:top;">
+                    <div style="font-size:16px;font-weight:700;color:#0f172a;line-height:1.25;">FELECIAN-2K27 Pass Confirmed</div>
+                    <div style="font-size:12px;color:#475569;margin-top:6px;">&#128197; Fri Feb 19, 2027 &bull; 9:00 AM – 4:30 PM</div>
+                    <div style="font-size:12px;color:#475569;margin-top:3px;">&#128205; ECE Block &amp; Auditorium, AEC Salem</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          ${perforatedDivider}
+
+          <!-- Category / Price / Guests Strip -->
+          <tr>
+            <td style="padding:10px 24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="width:52%;padding-right:10px;vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Category</div>
+                    <div style="font-size:14px;font-weight:800;color:#0f172a;text-transform:uppercase;">SYMPOSIUM PASS</div>
+                  </td>
+                  <td style="width:24%;padding:0 10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Price</div>
+                    <div style="font-size:13px;font-weight:700;color:#0f172a;">Rs ${PER_HEAD}</div>
+                  </td>
+                  <td style="width:24%;padding-left:10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Guest</div>
+                    <div style="font-size:13px;font-weight:700;color:#0f172a;">${registration.persons}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          ${perforatedDivider}
+
+          <!-- Booking ID & Amount -->
+          <tr>
+            <td style="padding:10px 24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Booking Id</div>
+                    <div style="font-size:18px;font-weight:800;color:#0f172a;font-family:monospace;">${escapeHtml(registration.registrationId)}</div>
+                  </td>
+                  <td style="text-align:right;vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Amount (${escapeHtml(paymentLabel)})</div>
+                    <div style="font-size:18px;font-weight:800;color:#0f172a;">Rs ${registration.amount}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          ${perforatedDivider}
+
+          <!-- Centered QR Code & Participant Identity -->
+          <tr>
+            <td style="padding:14px 24px 10px;text-align:center;">
+              <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:10px;">1 of ${registration.persons} &bull; Gate Entry Pass</div>
+              <img src="cid:passqr" width="210" height="210" alt="Pass QR ${escapeHtml(registration.registrationId)}" style="display:block;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;padding:6px;background:#ffffff;">
+              <div style="font-size:20px;font-weight:800;color:#0f172a;text-transform:uppercase;margin-top:12px;letter-spacing:0.03em;">${escapeHtml(registration.name)}</div>
+            </td>
+          </tr>
+
+          <!-- Participant Metadata -->
+          <tr>
+            <td style="padding:6px 24px 14px;font-size:13px;color:#475569;line-height:1.6;">
+              <div><strong>Phone:</strong> +91 ${escapeHtml(registration.phone)}</div>
+              <div><strong>College:</strong> ${escapeHtml(registration.college)}</div>
+              <div><strong>Department &amp; Year:</strong> ${escapeHtml(registration.department)} &bull; ${escapeHtml(registration.year)}</div>
+              <div><strong>Events:</strong> ${escapeHtml(registration.selectedEvents.join(', '))}</div>
+              ${registration.paperOrProjectTitle ? `<div><strong>Title:</strong> ${escapeHtml(registration.paperOrProjectTitle)}</div>` : ''}
+              ${registration.utrNumber ? `<div><strong>UPI UTR / Ref:</strong> <span style="font-family:monospace;">${escapeHtml(registration.utrNumber)}</span></div>` : ''}
+              <div><strong>State / City:</strong> Tamil Nadu &bull; Salem</div>
+            </td>
+          </tr>
+
+          <!-- Food Tokens QR Grid -->
+          <tr>
+            <td style="padding:4px 18px 10px;">
+              <div style="font-size:12px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:6px;">Food Tokens (Snacks &amp; Lunch)</div>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                ${foodRowsHtml.join('')}
+              </table>
+            </td>
+          </tr>
+
+          ${whatsappHtmlBlock}
+
+          <!-- Exclusive Footer -->
+          <tr>
+            <td style="padding:12px 24px 22px;text-align:center;">
+              <div style="font-size:12px;color:#64748b;margin-bottom:8px;">This ticket is exclusively for you. Show this pass at ECE Block Ground Floor from 8:45 AM.</div>
+              <div style="font-size:12px;font-weight:700;color:#4f46e5;">Welcome to FELECIAN-2K27!</div>
+            </td>
+          </tr>
         </table>
-        <div style="background:#f8fafc;color:#0f172a;padding:16px;border-radius:8px;">
-          <p style="margin:0 0 8px;font-weight:bold;font-size:15px;">Food Tokens (Snacks &amp; Lunch)</p>
-          <ul style="margin:0;padding-left:20px;">${tokenHtml}</ul>
-        </div>${whatsappHtmlBlock}
-        <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;line-height:1.5;">
-          Reporting Desk: ECE Block Ground Floor from 8:45 AM. Show your Registration ID at the registration desk and your Food Token codes at the food counter. You can also download your QR pass anytime using <strong>Find My Pass</strong> on the portal.
-        </p>
       </div>
     `;
 
     await transporter.sendMail({
       from: `"FELECIAN-2K27 ECE" <${process.env.GMAIL_USER}>`,
       to: registration.email,
-      subject: `Welcome to FELECIAN-2K27! Registration Confirmed (${registration.registrationId})`,
+      subject: `FELECIAN-2K27 Ticket & Greetings (${registration.registrationId})`,
       text: textBody,
-      html: htmlBody
+      html: htmlBody,
+      attachments
     });
 
     return true;

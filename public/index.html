@@ -1576,13 +1576,230 @@
       display: none !important;
     }
 
-    /* Success Pass Card */
-    .success-card {
-      background: linear-gradient(155deg, #ffffff, #ecfdf5);
-      border: 2px solid var(--emerald);
-      border-radius: 20px;
-      padding: clamp(1.4rem, 3vw, 2.25rem);
-      box-shadow: 0 20px 48px rgba(5, 150, 105, 0.12);
+    /* Digital Ticket Pass Card (Funzippy-inspired perforated ticket) */
+    .ticket-stage {
+      background: #4f46e5;
+      border-radius: 24px;
+      padding: clamp(1rem, 3vw, 2.25rem) clamp(0.75rem, 2.5vw, 1.5rem);
+      box-shadow: 0 24px 56px rgba(79, 70, 229, 0.28);
+    }
+
+    .ticket-card {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 22px;
+      color: var(--text-main);
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+    }
+
+    .ticket-top-banner {
+      padding: 1.35rem 1.35rem 0.85rem;
+      text-align: center;
+    }
+
+    .ticket-top-banner img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      border-radius: 10px;
+      margin-bottom: 0.45rem;
+    }
+
+    .ticket-kicker {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #4f46e5;
+    }
+
+    .ticket-brand-title {
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      color: #0f172a;
+      margin: 0.25rem 0 0.15rem;
+    }
+
+    .ticket-event-row {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+      padding: 0.35rem 1.35rem 1rem;
+    }
+
+    .ticket-thumb {
+      width: 58px;
+      height: 58px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      padding: 4px;
+    }
+
+    .ticket-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    .ticket-perf {
+      position: relative;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+    }
+
+    .ticket-perf::before,
+    .ticket-perf::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #4f46e5;
+      transform: translateY(-50%);
+    }
+
+    .ticket-perf::before { left: -12px; }
+    .ticket-perf::after { right: -12px; }
+
+    .ticket-perf-line {
+      width: 100%;
+      border-top: 2px dashed #cbd5e1;
+    }
+
+    .ticket-meta-3col {
+      display: grid;
+      grid-template-columns: 1.35fr 0.8fr 0.75fr;
+      padding: 0.65rem 1.35rem;
+      gap: 0.5rem;
+    }
+
+    .ticket-meta-cell + .ticket-meta-cell {
+      border-left: 1px dashed #cbd5e1;
+      padding-left: 0.65rem;
+    }
+
+    .ticket-cell-label {
+      font-size: 0.74rem;
+      color: #64748b;
+      margin-bottom: 0.2rem;
+    }
+
+    .ticket-cell-val {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #0f172a;
+      word-break: break-word;
+    }
+
+    .ticket-booking-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.65rem 1.35rem;
+    }
+
+    .ticket-qr-section {
+      padding: 0.9rem 1.35rem 1rem;
+      text-align: center;
+    }
+
+    .ticket-qr-big {
+      display: inline-block;
+      padding: 0.55rem;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      margin: 0.5rem auto 0.65rem;
+    }
+
+    .ticket-qr-big svg {
+      display: block;
+      width: 196px;
+      height: 196px;
+    }
+
+    .ticket-holder-name {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 0.25rem 0 0.75rem;
+      word-break: break-word;
+    }
+
+    .ticket-details-list {
+      text-align: left;
+      font-size: 0.84rem;
+      color: #475569;
+      line-height: 1.6;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .ticket-exclusive-note {
+      font-size: 0.82rem;
+      color: #64748b;
+      margin: 0.65rem 0 0.75rem;
+    }
+
+    .ticket-share-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.94rem;
+      text-decoration: none;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+
+    .ticket-actions-wrap {
+      padding: 0 1.35rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .ticket-actions-wrap .btn {
+      width: 100%;
+    }
+
+    @media print {
+      .ticket-stage {
+        background: #ffffff !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .ticket-card {
+        box-shadow: none !important;
+        border: 1px solid #334155;
+      }
+      .ticket-perf::before,
+      .ticket-perf::after {
+        display: none !important;
+      }
+      .ticket-actions-wrap,
+      .ticket-share-link {
+        display: none !important;
+      }
     }
 
     .success-badge {
@@ -1943,37 +2160,89 @@
             </div>
           </div>
 
-          <!-- Success View (shown after admin UPI approval or pass lookup) -->
-          <div id="success-view" class="success-card hidden" tabindex="-1">
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.85rem;">
-              <span class="success-badge" style="margin-bottom:0;">Payment Verified &amp; Confirmed</span>
-              <span id="success-checkin-badge" class="event-tag tag-tech hidden">Checked In at Venue</span>
-            </div>
-            <h3 style="font-family:var(--font-heading);font-size:1.5rem;margin:0 0 0.4rem;">You're Registered for FELECIAN-2K27!</h3>
-            <p class="hint" id="success-email-note" style="color:#334155;"></p>
-
-            <div class="reg-id-box reg-id-flex">
-              <div>
-                <div class="hint" style="text-transform:uppercase;letter-spacing:0.08em;">Registration ID</div>
-                <div class="reg-id-value" id="success-reg-id">FEL27-0001</div>
-                <div class="hint" id="success-meta" style="margin-top:0.35rem;color:#334155;"></div>
+          <!-- Success Ticket View (Funzippy-inspired perforated ticket pass) -->
+          <div id="success-view" class="ticket-stage hidden" tabindex="-1">
+            <div class="ticket-card">
+              <div class="ticket-top-banner">
+                <img src="/aec-logo.jpg" alt="Annapoorana Engineering College logo">
+                <div class="ticket-kicker">Department of ECE &bull; Annapoorana Engineering College</div>
+                <div class="ticket-brand-title">FELECIAN-2K27</div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;margin-top:0.35rem;">
+                  <span class="success-badge" style="margin-bottom:0;font-size:0.72rem;padding:0.22rem 0.65rem;">Confirmed Pass</span>
+                  <span id="success-checkin-badge" class="event-tag tag-tech hidden">Checked In at Venue</span>
+                </div>
               </div>
-              <div class="qr-box" id="pass-qr-wrap">
-                <div id="pass-qr-target"></div>
-                <span class="hint" style="margin:0;font-size:0.72rem;">Scan at Gate</span>
+
+              <div class="ticket-event-row">
+                <div class="ticket-thumb">
+                  <img src="/aec-logo.jpg" alt="">
+                </div>
+                <div>
+                  <div style="font-weight:700;font-size:0.98rem;color:#0f172a;line-height:1.25;">FELECIAN-2K27 National Technical Symposium</div>
+                  <div class="hint" style="margin:0.3rem 0 0;font-size:0.8rem;">&#128197; Fri Feb 19, 2027 &bull; 9:00 AM – 4:30 PM</div>
+                  <div class="hint" style="margin:0.15rem 0 0;font-size:0.8rem;">&#128205; ECE Block &amp; Auditorium, AEC Salem</div>
+                </div>
               </div>
-            </div>
 
-            <h4 style="font-family:var(--font-heading);font-size:1rem;margin:0 0 0.25rem;color:var(--cyan);">Your Food Tokens (Snacks &amp; Lunch)</h4>
-            <p class="hint" style="margin-top:0;">Show each QR code at the food counter. Each token works once for snacks and once for lunch.</p>
-            <ul class="token-list" id="success-tokens"></ul>
+              <div class="ticket-perf" aria-hidden="true"><div class="ticket-perf-line"></div></div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;">
-              <button type="button" class="btn btn-primary" id="print-pass-btn">Print / Save Pass</button>
-              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp hidden" id="join-whatsapp-group-btn">Join FELECIAN WhatsApp Group</a>
-              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" id="share-whatsapp-btn">Share on WhatsApp</a>
-              <button type="button" class="btn btn-secondary" id="download-cert-btn" disabled title="Available after venue check-in">E-Certificate (After Check-In)</button>
-              <button type="button" class="btn btn-secondary" id="new-reg-btn">Register Another Team</button>
+              <div class="ticket-meta-3col">
+                <div class="ticket-meta-cell">
+                  <div class="ticket-cell-label">Category</div>
+                  <div class="ticket-cell-val" style="text-transform:uppercase;">Symposium Pass</div>
+                </div>
+                <div class="ticket-meta-cell">
+                  <div class="ticket-cell-label">Price</div>
+                  <div class="ticket-cell-val" id="success-unit-price">Rs 250</div>
+                </div>
+                <div class="ticket-meta-cell">
+                  <div class="ticket-cell-label">Guest</div>
+                  <div class="ticket-cell-val" id="success-guest-count">1</div>
+                </div>
+              </div>
+
+              <div class="ticket-perf" aria-hidden="true"><div class="ticket-perf-line"></div></div>
+
+              <div class="ticket-booking-row">
+                <div>
+                  <div class="ticket-cell-label">Booking Id</div>
+                  <div class="ticket-cell-val" id="success-reg-id" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.15rem;">FEL27-0001</div>
+                </div>
+                <div style="text-align:right;">
+                  <div class="ticket-cell-label">Amount</div>
+                  <div class="ticket-cell-val" id="success-total-amount" style="font-size:1.15rem;">Rs 250</div>
+                </div>
+              </div>
+
+              <div class="ticket-perf" aria-hidden="true"><div class="ticket-perf-line"></div></div>
+
+              <div class="ticket-qr-section">
+                <div id="success-pass-counter" style="font-weight:700;font-size:0.95rem;color:#0f172a;">1 of 1</div>
+                <div class="ticket-qr-big" id="pass-qr-wrap">
+                  <div id="pass-qr-target"></div>
+                </div>
+                <div class="ticket-holder-name" id="success-holder-name">PARTICIPANT</div>
+
+                <div class="ticket-details-list" id="success-meta"></div>
+
+                <h4 style="font-family:var(--font-heading);font-size:0.86rem;margin:0.25rem 0 0.25rem;color:#4f46e5;">Food Tokens (Snacks &amp; Lunch)</h4>
+                <p class="hint" style="margin:0 0 0.5rem;font-size:0.78rem;">Show each QR at the food counter.</p>
+                <ul class="token-list" id="success-tokens" style="margin:0 0 0.75rem;"></ul>
+
+                <p class="hint" id="success-email-note" style="margin:0.4rem 0 0;color:#334155;font-size:0.8rem;"></p>
+                <p class="ticket-exclusive-note">This ticket is exclusively for you.</p>
+
+                <a href="#" target="_blank" rel="noopener noreferrer" class="ticket-share-link" id="share-whatsapp-btn">
+                  <span>Share ticket on WhatsApp</span>
+                </a>
+              </div>
+
+              <div class="ticket-actions-wrap">
+                <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp hidden" id="join-whatsapp-group-btn">Join FELECIAN WhatsApp Group</a>
+                <button type="button" class="btn btn-primary" id="print-pass-btn">Print / Save Pass</button>
+                <button type="button" class="btn btn-secondary" id="download-cert-btn" disabled title="Available after venue check-in">E-Certificate (After Check-In)</button>
+                <button type="button" class="btn btn-secondary" id="new-reg-btn">Register Another Team</button>
+              </div>
             </div>
           </div>
 
@@ -2962,12 +3231,23 @@
       successView.classList.remove('hidden');
 
       document.getElementById('success-reg-id').textContent = data.registrationId;
-      document.getElementById('success-meta').textContent =
-        `${data.name} • ${data.college} • Rs ${data.amount} (${data.persons} ${data.persons === 1 ? 'person' : 'persons'}) • Events: ${(data.selectedEvents || []).join(', ')}`;
+      document.getElementById('success-unit-price').textContent = `Rs ${appConfig.perHead || 250}`;
+      document.getElementById('success-guest-count').textContent = String(data.persons || 1);
+      document.getElementById('success-total-amount').textContent = `Rs ${data.amount}`;
+      document.getElementById('success-pass-counter').textContent = `1 of ${data.persons || 1} \u2022 Gate Pass`;
+      document.getElementById('success-holder-name').textContent = String(data.name || '').toUpperCase();
+
+      document.getElementById('success-meta').innerHTML = `
+        <div><strong>Phone:</strong> +91 ${escapeHtml(data.phone)}</div>
+        <div><strong>College:</strong> ${escapeHtml(data.college)}</div>
+        <div><strong>Dept &amp; Year:</strong> ${escapeHtml(data.department)} &bull; ${escapeHtml(data.year)}</div>
+        <div><strong>Events:</strong> ${escapeHtml((data.selectedEvents || []).join(', '))}</div>
+        <div><strong>Country:</strong> India &bull; <strong>State:</strong> Tamil Nadu &bull; <strong>City:</strong> Salem</div>
+      `;
 
       document.getElementById('success-email-note').textContent = data.emailSent
-        ? `Confirmation email and food tokens have been sent to ${data.email}.`
-        : `Pass active for ${data.email}. Print or screenshot these QR codes for gate & food counter access.`;
+        ? `Ticket & greeting email sent to ${data.email}.`
+        : `Ticket active for ${data.email}. Screenshot or print this pass for gate & food counter access.`;
 
       const checkinBadge = document.getElementById('success-checkin-badge');
       const certBtn = document.getElementById('download-cert-btn');
@@ -2982,7 +3262,7 @@
         certBtn.textContent = 'E-Certificate (After Check-In)';
       }
 
-      renderQrInto(document.getElementById('pass-qr-target'), data.registrationId, 3);
+      renderQrInto(document.getElementById('pass-qr-target'), data.registrationId, 5);
 
       const waMsg = `I'm attending FELECIAN-2K27 (Dept of ECE, Annapoorana Engineering College, Salem)! Pass ID: ${data.registrationId}. Join here: ${window.location.origin}`;
       document.getElementById('share-whatsapp-btn').href = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
