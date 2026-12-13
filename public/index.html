@@ -2479,10 +2479,10 @@
             <ul>
               <li><strong>Convenor:</strong> Dr. A. Anbuchezian (Principal)</li>
               <li><strong>Co-convenor:</strong> Dr. D. Ramesh (HOD / ECE)</li>
-              <li><strong>Staff Coordinators:</strong> S. Jayakumar, Devipriya</li>
+              <li><strong>Staff Coordinator:</strong> S. Jayakumar</li>
             </ul>
           </div>
-          <div class="footer-col">
+          <div class="footer-col hidden" id="student-coordinators-col">
             <h4>Student Coordinators</h4>
             <ul id="student-coordinators-list"></ul>
           </div>
@@ -2647,12 +2647,7 @@
     // =========================================================================
     const EVENT_DATE = '2027-02-19T09:00:00+05:30';
     const VENUE = 'ECE Seminar Hall & Auditorium, Annapoorana Engineering College, Salem';
-    const STUDENT_COORDINATORS = [
-      { name: 'Shankar', phone: '+91 90000 00001' },
-      { name: 'Barath Krishna', phone: '+91 90000 00002' },
-      { name: 'Kanika', phone: '+91 90000 00003' },
-      { name: 'Akshaya Priya', phone: '+91 90000 00004' }
-    ];
+    const STUDENT_COORDINATORS = [];
     const MEAL_SCHEDULE = [
       { meal: 'Snacks / Tea', time: 'To be confirmed', menu: 'To be confirmed', location: 'To be confirmed' },
       { meal: 'Lunch', time: 'To be confirmed', menu: 'To be confirmed', location: 'To be confirmed' }
@@ -2699,19 +2694,26 @@
         </tr>
       `).join('');
 
+      const coordCol = document.getElementById('student-coordinators-col');
       const coordList = document.getElementById('student-coordinators-list');
-      coordList.innerHTML = STUDENT_COORDINATORS.map((c) => {
-        const digits = String(c.phone || '').replace(/\D/g, '');
-        const telHref = `tel:+${digits}`;
-        const waHref = `https://wa.me/${digits}?text=${encodeURIComponent('Hi, I have a question about FELECIAN-2K27.')}`;
-        return `
-          <li>
-            <strong>${escapeHtml(c.name)}:</strong>
-            <a class="coord-link" href="${telHref}">${escapeHtml(c.phone)}</a>
-            &bull; <a class="coord-link" href="${waHref}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          </li>
-        `;
-      }).join('');
+      if (STUDENT_COORDINATORS.length === 0) {
+        if (coordCol) coordCol.classList.add('hidden');
+        coordList.innerHTML = '';
+      } else {
+        if (coordCol) coordCol.classList.remove('hidden');
+        coordList.innerHTML = STUDENT_COORDINATORS.map((c) => {
+          const digits = String(c.phone || '').replace(/\D/g, '');
+          const telHref = `tel:+${digits}`;
+          const waHref = `https://wa.me/${digits}?text=${encodeURIComponent('Hi, I have a question about FELECIAN-2K27.')}`;
+          return `
+            <li>
+              <strong>${escapeHtml(c.name)}:</strong>
+              <a class="coord-link" href="${telHref}">${escapeHtml(c.phone)}</a>
+              &bull; <a class="coord-link" href="${waHref}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            </li>
+          `;
+        }).join('');
+      }
     }
 
     function updateCountdown() {
