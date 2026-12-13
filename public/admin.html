@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | FELECIAN-2K27</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f7fc;
+      --card: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --cyan: #0891b2;
+      --amber: #d97706;
+      --pink: #db2777;
+      --emerald: #059669;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Manrope', system-ui, sans-serif;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: min(1240px, 100% - 2rem);
+      margin-inline: auto;
+      padding: 1.5rem 0 3rem;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Unbounded', system-ui, sans-serif;
+      margin: 0;
+    }
+
+    h1 { font-size: clamp(1.25rem, 3vw, 1.75rem); color: var(--cyan); }
+
+    .nav-links {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-links a:hover { color: var(--cyan); border-color: var(--cyan); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .auth-box {
+      max-width: 460px;
+      margin: 3rem auto;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="password"],
+    input[type="search"],
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.6rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.22);
+      background: #ffffff;
+      color: var(--text);
+      font: inherit;
+      font-size: max(1rem, 1em);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 48px;
+      padding: 0.65rem 1.2rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--cyan); color: #ffffff; }
+    .btn-amber { background: var(--amber); color: #ffffff; }
+    .btn-ghost { background: #ffffff; color: var(--text); border-color: var(--border); }
+    .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .hidden { display: none !important; }
+
+    .banner {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    .banner.error { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.25rem;
+    }
+
+    .stat-label { font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-val { font-family: 'Unbounded', sans-serif; font-size: 1.65rem; margin-top: 0.35rem; color: var(--amber); }
+
+    .events-counts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.85rem;
+    }
+
+    .evt-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      font-size: 0.9rem;
+    }
+
+    .evt-pill strong { color: var(--cyan); font-family: 'Unbounded', sans-serif; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: end;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .toolbar-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 920px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.75rem 0.8rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: var(--amber);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 2px;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      flex-shrink: 0;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: var(--cyan); }
+    .sub-text { font-size: 0.8rem; color: var(--muted); }
+
+    .btn-emerald { background: var(--emerald); color: #ffffff; }
+    .btn-danger { background: #dc2626; color: #ffffff; }
+    .btn-sm {
+      min-height: 34px;
+      padding: 0.3rem 0.65rem;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-spot { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .badge-online { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    .badge-phonepe { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    .badge-paytm { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .badge-checked { background: #d1fae5; color: #065f46; border: 1px solid #34d399; }
+
+    .pending-card-highlight {
+      border-color: #f59e0b;
+      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+    }
+
+    .banner.ok { background: #ecfdf5; border: 1px solid #34d399; color: #065f46; }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+      margin: auto;
+      width: min(680px, calc(100% - 2rem));
+      max-height: min(90vh, 800px);
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.4rem;
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+    }
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+    }
+    .spot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+    .spot-full { grid-column: 1 / -1; }
+    .spot-events {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.45rem;
+      margin-top: 0.35rem;
+    }
+    .spot-check {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    @media (max-width: 760px) {
+      .container {
+        width: min(1240px, 100% - 1.25rem);
+        padding: 1rem 0 2.5rem;
+      }
+      .topbar {
+        gap: 0.75rem;
+        padding-bottom: 0.9rem;
+        margin-bottom: 1rem;
+      }
+      .brand-logo {
+        width: 36px;
+        height: 36px;
+      }
+      .nav-links {
+        width: 100%;
+        gap: 0.5rem;
+      }
+      .nav-links a, .nav-links button {
+        flex: 1;
+        text-align: center;
+        font-size: 0.84rem;
+        padding: 0.45rem 0.5rem;
+      }
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+      }
+      .stat-card {
+        padding: 0.8rem 0.9rem;
+      }
+      .stat-label {
+        font-size: 0.72rem;
+      }
+      .stat-val {
+        font-size: 1.28rem;
+      }
+      .events-counts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+      }
+      .evt-pill {
+        padding: 0.5rem 0.65rem;
+        font-size: 0.8rem;
+      }
+      .card {
+        padding: 0.95rem;
+        border-radius: 14px;
+      }
+      .toolbar-filters {
+        min-width: 100%;
+      }
+      .table-wrap {
+        border: none;
+        overflow: visible;
+      }
+      table, thead, tbody, tr, td {
+        display: block;
+        width: 100%;
+      }
+      table {
+        min-width: 0;
+      }
+      thead {
+        display: none;
+      }
+      tbody tr {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 0.85rem;
+        margin-bottom: 0.75rem;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      }
+      tbody td {
+        padding: 0.35rem 0;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+      }
+      tbody td:last-child {
+        border-bottom: none;
+        padding-top: 0.65rem;
+        padding-bottom: 0;
+      }
+      tbody td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin-bottom: 0.15rem;
+      }
+      .desk-actions-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem !important;
+      }
+      dialog:modal {
+        width: calc(100% - 1rem);
+        padding: 1rem;
+      }
+    }
+    @media (max-width: 600px) {
+      .spot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <img src="/aec-logo.jpg" alt="Annapoorana Engineering College logo" class="brand-logo">
+        <div>
+          <h1>FELECIAN-2K27 &bull; Admin Dashboard</h1>
+          <div class="sub-text">Live Paid Registrations, Event Counts &amp; Revenue</div>
+        </div>
+      </div>
+      <nav class="nav-links" aria-label="Organiser navigation">
+        <a href="/">Participant Portal</a>
+        <a href="/food.html">Food Counter</a>
+        <button type="button" id="logout-btn" class="btn btn-ghost hidden" style="min-height:40px;padding:0.4rem 0.85rem;">Lock</button>
+      </nav>
+    </header>
+
+    <!-- Admin Key Gate -->
+    <section id="auth-section" class="card auth-box">
+      <h2 style="font-size:1.15rem;margin-bottom:0.5rem;">Enter Admin Key</h2>
+      <p class="sub-text" style="margin-top:0;">Use the <code>ADMIN_KEY</code> configured in your server <code>.env</code> file.</p>
+      <div id="auth-error" class="banner error hidden" role="alert"></div>
+      <form id="auth-form">
+        <label for="admin-key-input">Admin Key</label>
+        <input type="password" id="admin-key-input" required autocomplete="current-password">
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1rem;">Unlock Dashboard</button>
+      </form>
+    </section>
+
+    <!-- Dashboard Content -->
+    <main id="dashboard-section" class="hidden">
+      <div id="dash-error" class="banner error hidden" role="alert"></div>
+      <div id="dash-notice" class="banner ok hidden" role="status" aria-live="polite"></div>
+      <div id="smtp-warning" class="banner error hidden" role="status" style="background:#fffbeb;border-color:#fcd34d;color:#92400e;"></div>
+
+      <div class="stats-grid">
+        <div class="stat-card hidden" id="stat-pending-card">
+          <div class="stat-label">Pending UPI</div>
+          <div class="stat-val" id="stat-pending" style="color:#d97706;">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Paid Registrations</div>
+          <div class="stat-val" id="stat-paid">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Participants</div>
+          <div class="stat-val" id="stat-participants" style="color:var(--cyan);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Checked In</div>
+          <div class="stat-val" id="stat-checkedin" style="color:var(--pink);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Revenue</div>
+          <div class="stat-val" id="stat-revenue" style="color:var(--emerald);">Rs 0</div>
+        </div>
+      </div>
+
+      <section id="pending-upi-section" class="card pending-card-highlight hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+          <div>
+            <h2 style="font-size:1rem;color:#b45309;margin:0;">Pending UPI Verifications (<span id="pending-count-heading">0</span>)</h2>
+            <div class="sub-text">Check the UTR in your PhonePe / Paytm / Bank app, then click Approve to issue the Pass &amp; Food Tokens.</div>
+          </div>
+          <button type="button" id="pending-refresh-btn" class="btn btn-ghost btn-sm">Refresh Queue</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Submitted</th>
+                <th>App &amp; UTR / Ref No</th>
+                <th>Participant</th>
+                <th>Contact</th>
+                <th>Events</th>
+                <th>Amount</th>
+                <th>Verify Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pending-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div style="display:flex;flex-wrap:wrap;gap:0.85rem;align-items:end;justify-content:space-between;">
+          <form id="quick-checkin-form" style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:end;flex:1;min-width:260px;">
+            <div style="flex:1;min-width:190px;">
+              <label for="quick-checkin-id">Quick Gate Check-In (Pass ID)</label>
+              <input type="text" id="quick-checkin-id" placeholder="FEL27-0001" autocomplete="off" autocapitalize="characters">
+            </div>
+            <button type="submit" class="btn btn-emerald">Check In Pass</button>
+          </form>
+          <button type="button" id="open-spot-btn" class="btn btn-primary">+ On-Spot / Cash Registration</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 style="font-size:1rem;color:var(--cyan);">Event-wise Registration Count</h2>
+        <div class="events-counts" id="event-counts-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="toolbar">
+          <div class="toolbar-filters">
+            <div style="flex:1;min-width:220px;">
+              <label for="search-input">Search (Reg ID, Name, Email, Phone, College)</label>
+              <input type="search" id="search-input" placeholder="Search registrations...">
+            </div>
+            <div style="min-width:200px;">
+              <label for="event-filter">Filter by Event</label>
+              <select id="event-filter">
+                <option value="">All Events</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
+            <span id="live-sync-status" class="sub-text" style="margin-right:0.25rem;">Live auto-refresh (15s)</span>
+            <button type="button" id="refresh-btn" class="btn btn-ghost">Refresh</button>
+            <button type="button" id="csv-btn" class="btn btn-amber">Download CSV (Excel)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Reg ID</th>
+                <th>Lead &amp; Participants</th>
+                <th>College / Dept / Year</th>
+                <th>Contact</th>
+                <th>Events</th>
+                <th>Paper / Project</th>
+                <th>Amount</th>
+                <th>Food Tokens</th>
+                <th>Desk Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reg-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- On-Spot Registration Modal -->
+  <dialog id="spot-modal" closedby="any" aria-labelledby="spot-modal-title">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;">
+      <div>
+        <h1 id="spot-modal-title" style="font-size:1.1rem;color:var(--cyan);">On-Spot / Cash Registration</h1>
+        <div class="sub-text">Issues an immediate <code>FEL27-XXXX</code> ID and food tokens.</div>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost btn-sm" aria-label="Close modal">✕</button>
+      </form>
+    </div>
+
+    <div id="spot-error" class="banner error hidden" role="alert"></div>
+    <form id="spot-form">
+      <div class="spot-grid">
+        <div>
+          <label for="spot-name">Lead Participant Name *</label>
+          <input type="text" id="spot-name" required minlength="2" autofocus>
+        </div>
+        <div>
+          <label for="spot-college">College Name *</label>
+          <input type="text" id="spot-college" required minlength="2">
+        </div>
+        <div>
+          <label for="spot-department">Department *</label>
+          <input type="text" id="spot-department" value="ECE" required>
+        </div>
+        <div>
+          <label for="spot-year">Year *</label>
+          <select id="spot-year" required>
+            <option value="1st Year">1st Year</option>
+            <option value="2nd Year">2nd Year</option>
+            <option value="3rd Year" selected>3rd Year</option>
+            <option value="4th Year">4th Year</option>
+            <option value="PG / Other">PG / Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="spot-email">Email *</label>
+          <input type="email" id="spot-email" required>
+        </div>
+        <div>
+          <label for="spot-phone">WhatsApp Number *</label>
+          <input type="tel" id="spot-phone" required placeholder="10-digit mobile">
+        </div>
+        <div>
+          <label for="spot-persons">Persons *</label>
+          <select id="spot-persons">
+            <option value="1">1 Person (Rs 250)</option>
+            <option value="2">2 Persons (Rs 500)</option>
+            <option value="3">3 Persons (Rs 750)</option>
+            <option value="4">4 Persons (Rs 1000)</option>
+          </select>
+        </div>
+        <div>
+          <label for="spot-method">Payment Mode *</label>
+          <select id="spot-method">
+            <option value="SPOT_CASH">Cash at Desk</option>
+            <option value="SPOT_UPI">Direct UPI at Desk</option>
+          </select>
+        </div>
+        <div class="spot-full">
+          <label for="spot-participants">All Participant Names (comma-separated for multiple)</label>
+          <input type="text" id="spot-participants" placeholder="Leave blank for 1 person, or enter: Name 1, Name 2">
+        </div>
+        <div class="spot-full">
+          <label>Select Events *</label>
+          <div id="spot-events-wrap" class="spot-events"></div>
+        </div>
+        <div class="spot-full">
+          <label for="spot-title">Paper / Project Title (Optional)</label>
+          <input type="text" id="spot-title">
+        </div>
+        <div class="spot-full">
+          <label class="spot-check" style="border:none;padding:0;">
+            <input type="checkbox" id="spot-checkin-now" checked>
+            <span>Mark as Checked In immediately</span>
+          </label>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.1rem;flex-wrap:wrap;">
+        <button type="button" id="spot-cancel-btn" class="btn btn-ghost">Cancel</button>
+        <button type="submit" id="spot-submit-btn" class="btn btn-primary">Create Paid Pass</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const SESSION_KEY = 'felecian_admin_key';
+    let adminKey = sessionStorage.getItem(SESSION_KEY) || '';
+    let allRegistrations = [];
+    let pendingRegistrations = [];
+
+    const authSection = document.getElementById('auth-section');
+    const dashSection = document.getElementById('dashboard-section');
+    const logoutBtn = document.getElementById('logout-btn');
+    const authError = document.getElementById('auth-error');
+    const dashError = document.getElementById('dash-error');
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.remove('hidden');
+    }
+
+    function clearAuthError() {
+      authError.classList.add('hidden');
+    }
+
+    async function loadDashboard() {
+      dashError.classList.add('hidden');
+      try {
+        const res = await fetch('/api/admin/registrations', {
+          headers: { 'x-admin-key': adminKey }
+        });
+
+        if (res.status === 401 || res.status === 503) {
+          const data = await res.json().catch(() => ({}));
+          sessionStorage.removeItem(SESSION_KEY);
+          adminKey = '';
+          dashSection.classList.add('hidden');
+          logoutBtn.classList.add('hidden');
+          authSection.classList.remove('hidden');
+          showAuthError(data.error || 'Invalid admin key.');
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error('Failed to load registrations.');
+        }
+
+        const data = await res.json();
+        sessionStorage.setItem(SESSION_KEY, adminKey);
+        authSection.classList.add('hidden');
+        dashSection.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+
+        const pendingCount = Number(data.pendingCount || 0);
+        document.getElementById('stat-pending').textContent = String(pendingCount);
+        document.getElementById('stat-pending-card').classList.toggle('hidden', pendingCount === 0);
+        document.getElementById('stat-paid').textContent = String(data.paidCount || 0);
+        document.getElementById('stat-participants').textContent = String(data.totalParticipants || 0);
+        document.getElementById('stat-checkedin').textContent = String(data.checkedInCount || 0);
+        document.getElementById('stat-revenue').textContent = `Rs ${data.totalRevenue || 0}`;
+        const syncEl = document.getElementById('live-sync-status');
+        if (syncEl) {
+          syncEl.textContent = `Live (15s) • Updated ${new Date().toLocaleTimeString('en-IN')}`;
+        }
+
+        const smtpWarn = document.getElementById('smtp-warning');
+        if (data.emailConfigured === false) {
+          smtpWarn.textContent = 'Automatic greeting emails are currently disabled because GMAIL_USER and GMAIL_APP_PASSWORD in .env are still placeholders.';
+          smtpWarn.classList.remove('hidden');
+        } else {
+          smtpWarn.classList.add('hidden');
+        }
+
+        const eventCounts = data.eventCounts || {};
+        const countsGrid = document.getElementById('event-counts-grid');
+        const eventFilter = document.getElementById('event-filter');
+        const prevFilter = eventFilter.value;
+
+        countsGrid.innerHTML = Object.entries(eventCounts).map(([evtName, count]) => `
+          <div class="evt-pill">
+            <span>${escapeHtml(evtName)}</span>
+            <strong>${count}</strong>
+          </div>
+        `).join('');
+
+        eventFilter.innerHTML = '<option value="">All Events</option>' + Object.keys(eventCounts)
+          .map((evtName) => `<option value="${escapeHtml(evtName)}">${escapeHtml(evtName)}</option>`)
+          .join('');
+        eventFilter.value = prevFilter;
+
+        const spotEventsWrap = document.getElementById('spot-events-wrap');
+        if (spotEventsWrap && spotEventsWrap.childElementCount === 0) {
+          spotEventsWrap.innerHTML = Object.keys(eventCounts).map((evtName) => `
+            <label class="spot-check">
+              <input type="checkbox" name="spotEvents" value="${escapeHtml(evtName)}">
+              <span>${escapeHtml(evtName)}</span>
+            </label>
+          `).join('');
+        }
+
+        pendingRegistrations = data.pendingRegistrations || [];
+        renderPendingTable();
+
+        allRegistrations = data.registrations || [];
+        renderTable();
+      } catch (err) {
+        dashError.textContent = err.message || 'Unable to reach server.';
+        dashError.classList.remove('hidden');
+      }
+    }
+
+    function formatPaymentBadge(method) {
+      const m = String(method || '').toUpperCase();
+      if (m.startsWith('SPOT')) {
+        return `<span class="badge badge-spot">${escapeHtml(m.replace('SPOT_', 'SPOT '))}</span>`;
+      }
+      if (m === 'UPI_PHONEPE') {
+        return `<span class="badge badge-phonepe">PhonePe</span>`;
+      }
+      if (m === 'UPI_PAYTM') {
+        return `<span class="badge badge-paytm">Paytm</span>`;
+      }
+      if (m === 'UPI_QR') {
+        return `<span class="badge badge-online">UPI QR</span>`;
+      }
+      return `<span class="badge badge-online">${escapeHtml(m || 'UPI')}</span>`;
+    }
+
+    function renderPendingTable() {
+      const section = document.getElementById('pending-upi-section');
+      const tbody = document.getElementById('pending-tbody');
+      const headingCount = document.getElementById('pending-count-heading');
+      headingCount.textContent = String(pendingRegistrations.length);
+
+      if (pendingRegistrations.length === 0) {
+        section.classList.add('hidden');
+        tbody.innerHTML = '';
+        return;
+      }
+
+      section.classList.remove('hidden');
+      tbody.innerHTML = pendingRegistrations.map((r) => {
+        const badge = formatPaymentBadge(r.paymentMethod);
+        const utr = r.utrNumber || r.paymentId || '—';
+        return `
+          <tr>
+            <td data-label="Submitted">
+              <div class="sub-text" style="font-weight:700;color:var(--text);">${escapeHtml(r.orderId)}</div>
+              <div class="sub-text">${r.createdAt ? new Date(r.createdAt).toLocaleString('en-IN') : ''}</div>
+            </td>
+            <td data-label="App & UTR">
+              <div>${badge}</div>
+              <div class="mono" style="margin-top:0.25rem;color:#b45309;">UTR: ${escapeHtml(utr)}</div>
+            </td>
+            <td data-label="Participant">
+              <strong>${escapeHtml(r.name)}</strong> (${r.persons})
+              <div class="sub-text">${escapeHtml(r.college)} &bull; ${escapeHtml(r.department)}</div>
+              <div class="sub-text">${escapeHtml((r.participantNames || []).join(', '))}</div>
+            </td>
+            <td data-label="Contact">
+              <div>${escapeHtml(r.email)}</div>
+              <div class="sub-text">${escapeHtml(r.phone)}</div>
+            </td>
+            <td data-label="Events">${escapeHtml((r.selectedEvents || []).join(', '))}</td>
+            <td data-label="Amount"><strong>Rs ${r.amount}</strong></td>
+            <td data-label="Verify Actions">
+              <div class="desk-actions-grid" style="display:flex;flex-direction:column;gap:0.35rem;">
+                <button type="button" class="btn btn-sm btn-emerald" data-approve-order="${escapeHtml(r.orderId)}">Approve &amp; Issue Pass</button>
+                <button type="button" class="btn btn-sm btn-danger" data-reject-order="${escapeHtml(r.orderId)}">Reject</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTable() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const evtFilter = document.getElementById('event-filter').value;
+      const tbody = document.getElementById('reg-tbody');
+
+      const filtered = allRegistrations.filter((r) => {
+        if (evtFilter && !(r.selectedEvents || []).includes(evtFilter)) {
+          return false;
+        }
+        if (!query) return true;
+        const haystack = [
+          r.registrationId,
+          r.name,
+          r.college,
+          r.department,
+          r.email,
+          r.phone,
+          ...(r.participantNames || []),
+          ...(r.selectedEvents || [])
+        ].join(' ').toLowerCase();
+        return haystack.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:1.5rem;">No paid registrations match your filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r) => {
+        const checkedBadge = r.checkedInAt
+          ? `<span class="badge badge-checked">Checked In</span>`
+          : '';
+        const modeBadge = formatPaymentBadge(r.paymentMethod);
+        const utrInfo = r.utrNumber ? `<div class="sub-text">UTR: ${escapeHtml(r.utrNumber)}</div>` : '';
+        return `
+        <tr>
+          <td data-label="Pass & Payment">
+            <div class="mono">${escapeHtml(r.registrationId)}</div>
+            <div style="margin-top:0.25rem;display:flex;gap:0.25rem;flex-wrap:wrap;">${modeBadge}${checkedBadge}</div>
+            ${utrInfo}
+            <div class="sub-text">${r.paidAt ? new Date(r.paidAt).toLocaleString('en-IN') : ''}</div>
+          </td>
+          <td data-label="Lead & Participants">
+            <strong>${escapeHtml(r.name)}</strong> (${r.persons})
+            <div class="sub-text">${escapeHtml((r.participantNames || []).join(', '))}</div>
+          </td>
+          <td data-label="College / Dept / Year">
+            <div>${escapeHtml(r.college)}</div>
+            <div class="sub-text">${escapeHtml(r.department)} &bull; ${escapeHtml(r.year)}</div>
+          </td>
+          <td data-label="Contact">
+            <div>${escapeHtml(r.email)}</div>
+            <div class="sub-text">${escapeHtml(r.phone)}</div>
+          </td>
+          <td data-label="Events">${escapeHtml((r.selectedEvents || []).join(', '))}</td>
+          <td data-label="Paper / Project">
+            <div>${escapeHtml(r.paperOrProjectTitle || '—')}</div>
+            ${r.abstractOrLink ? `<div class="sub-text">${escapeHtml(r.abstractOrLink)}</div>` : ''}
+          </td>
+          <td data-label="Amount"><strong>Rs ${r.amount}</strong></td>
+          <td data-label="Food Tokens">
+            ${(r.foodTokens || []).map((t) => `<div class="mono" style="font-size:0.82rem;">${escapeHtml(t.code)}</div>`).join('')}
+          </td>
+          <td data-label="Desk Actions">
+            <div class="desk-actions-grid" style="display:flex;flex-direction:column;gap:0.35rem;">
+              <button type="button" class="btn btn-sm ${r.checkedInAt ? 'btn-ghost' : 'btn-emerald'}" data-checkin-id="${escapeHtml(r.registrationId)}">
+                ${r.checkedInAt ? 'Undo Check-In' : 'Check In'}
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" data-cert-id="${escapeHtml(r.registrationId)}">
+                Certificate
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" data-email-id="${escapeHtml(r.registrationId)}">
+                Resend Mail
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" data-revoke-id="${escapeHtml(r.registrationId)}">
+                Revoke
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+      }).join('');
+    }
+
+    async function downloadCsv() {
+      try {
+        const res = await fetch('/api/admin/export.csv', {
+          headers: { 'x-admin-key': adminKey }
+        });
+        if (!res.ok) {
+          throw new Error('Failed to export CSV.');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'felecian-2k27-registrations.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        dashError.textContent = err.message || 'CSV download failed.';
+        dashError.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearAuthError();
+      adminKey = document.getElementById('admin-key-input').value.trim();
+      if (!adminKey) {
+        showAuthError('Enter the admin key.');
+        return;
+      }
+      loadDashboard();
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      adminKey = '';
+      document.getElementById('admin-key-input').value = '';
+      dashSection.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
+      authSection.classList.remove('hidden');
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderTable);
+    document.getElementById('event-filter').addEventListener('change', renderTable);
+    document.getElementById('refresh-btn').addEventListener('click', loadDashboard);
+    document.getElementById('pending-refresh-btn').addEventListener('click', loadDashboard);
+    document.getElementById('csv-btn').addEventListener('click', downloadCsv);
+
+    async function handlePendingAction(orderId, approve) {
+      dashError.classList.add('hidden');
+      const endpoint = approve ? '/api/admin/approve-upi' : '/api/admin/reject-upi';
+      const body = { orderId };
+      if (!approve) {
+        const reason = window.prompt('Optional reason for rejecting this UTR (shown if participant looks up their pass):', 'UTR not received in bank statement');
+        if (reason === null) return;
+        body.reason = reason;
+      }
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': adminKey
+          },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          dashError.textContent = data.error || 'Could not update UPI verification.';
+          dashError.classList.remove('hidden');
+          return;
+        }
+        await loadDashboard();
+        if (approve && data.registration) {
+          const tokens = (data.registration.foodTokens || []).map((t) => t.code).join(', ');
+          const mailNote = data.emailSent
+            ? `Greeting email sent to ${data.registration.email}`
+            : `Email NOT sent (set GMAIL_USER & GMAIL_APP_PASSWORD in .env)`;
+          showDashNotice(`Approved ${data.registration.registrationId} (${data.registration.name}) • ${mailNote} | Food Tokens: ${tokens}`);
+        } else {
+          showDashNotice(`Rejected UPI submission ${orderId}.`);
+        }
+      } catch (err) {
+        dashError.textContent = 'Network error updating UPI verification.';
+        dashError.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('pending-tbody').addEventListener('click', (e) => {
+      const approveBtn = e.target.closest('[data-approve-order]');
+      if (approveBtn) {
+        approveBtn.disabled = true;
+        handlePendingAction(approveBtn.dataset.approveOrder, true);
+        return;
+      }
+      const rejectBtn = e.target.closest('[data-reject-order]');
+      if (rejectBtn) {
+        handlePendingAction(rejectBtn.dataset.rejectOrder, false);
+      }
+    });
+
+    function showDashNotice(msg) {
+      const notice = document.getElementById('dash-notice');
+      notice.textContent = msg;
+      notice.classList.remove('hidden');
+      dashError.classList.add('hidden');
+    }
+
+    async function performCheckin(registrationId, action = 'toggle') {
+      dashError.classList.add('hidden');
+      try {
+        const res = await fetch('/api/admin/checkin', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': adminKey
+          },
+          body: JSON.stringify({ registrationId, action })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          dashError.textContent = data.error || 'Check-in update failed.';
+          dashError.classList.remove('hidden');
+          return;
+        }
+        const reg = data.registration;
+        const idx = allRegistrations.findIndex((r) => r.registrationId === reg.registrationId);
+        if (idx !== -1) allRegistrations[idx] = reg;
+        document.getElementById('stat-checkedin').textContent = String(data.checkedInCount ?? 0);
+        renderTable();
+        showDashNotice(
+          reg.checkedInAt
+            ? `Checked in ${reg.registrationId} (${reg.name}).`
+            : `Check-in cleared for ${reg.registrationId}.`
+        );
+      } catch (err) {
+        dashError.textContent = 'Network error updating check-in.';
+        dashError.classList.remove('hidden');
+      }
+    }
+
+    function downloadAdminCertificate(reg) {
+      const names = (reg.participantNames && reg.participantNames.length) ? reg.participantNames : [reg.name];
+      names.forEach((personName, idx) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1400;
+        canvas.height = 990;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 1400, 990);
+        ctx.strokeStyle = '#0891b2';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(36, 36, 1328, 918);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(58, 58, 1284, 874);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0891b2';
+        ctx.font = '700 26px sans-serif';
+        ctx.fillText('ANNAPOORANA ENGINEERING COLLEGE (AUTONOMOUS), SALEM', 700, 145);
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 22px sans-serif';
+        ctx.fillText('DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING', 700, 185);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 58px sans-serif';
+        ctx.fillText('CERTIFICATE OF PARTICIPATION', 700, 290);
+        ctx.fillStyle = '#d97706';
+        ctx.font = '700 26px sans-serif';
+        ctx.fillText('FELECIAN-2K27 • NATIONAL LEVEL TECHNICAL SYMPOSIUM', 700, 342);
+        ctx.fillStyle = '#334155';
+        ctx.font = '400 26px sans-serif';
+        ctx.fillText('This is to certify that', 700, 435);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 46px sans-serif';
+        ctx.fillText(String(personName || '').toUpperCase(), 700, 505);
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 26px sans-serif';
+        ctx.fillText(`of ${reg.college} (${reg.department || 'Engineering'})`, 700, 565);
+        ctx.fillText('actively participated in FELECIAN-2K27 events:', 700, 625);
+        ctx.fillStyle = '#0891b2';
+        ctx.font = '700 24px sans-serif';
+        ctx.fillText((reg.selectedEvents || []).join(' • ').slice(0, 88), 700, 672);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 20px monospace';
+        ctx.fillText(`Pass ID: ${reg.registrationId}`, 110, 860);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 22px sans-serif';
+        ctx.fillText('Dr. D. Ramesh (HOD / ECE)', 700, 845);
+        ctx.fillText('Dr. A. Anbuchezian (Principal)', 1110, 845);
+
+        const link = document.createElement('a');
+        link.download = `FELECIAN-2K27-Certificate-${reg.registrationId}-${idx + 1}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+
+    document.getElementById('reg-tbody').addEventListener('click', (e) => {
+      const checkinBtn = e.target.closest('[data-checkin-id]');
+      if (checkinBtn) {
+        performCheckin(checkinBtn.dataset.checkinId, 'toggle');
+        return;
+      }
+      const certBtn = e.target.closest('[data-cert-id]');
+      if (certBtn) {
+        const reg = allRegistrations.find((r) => r.registrationId === certBtn.dataset.certId);
+        if (reg) downloadAdminCertificate(reg);
+        return;
+      }
+      const mailBtn = e.target.closest('[data-email-id]');
+      if (mailBtn) {
+        resendGreetingEmail(mailBtn.dataset.emailId, mailBtn);
+        return;
+      }
+      const revokeBtn = e.target.closest('[data-revoke-id]');
+      if (revokeBtn) {
+        revokePass(revokeBtn.dataset.revokeId);
+      }
+    });
+
+    async function revokePass(registrationId) {
+      const reason = window.prompt(`Revoke ${registrationId}? Enter reason (e.g., Fake / unreceived UTR):`, 'UTR not received in bank statement');
+      if (reason === null) return;
+      dashError.classList.add('hidden');
+      try {
+        const res = await fetch('/api/admin/revoke-pass', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': adminKey
+          },
+          body: JSON.stringify({ registrationId, reason })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          dashError.textContent = data.error || 'Could not revoke pass.';
+          dashError.classList.remove('hidden');
+          return;
+        }
+        await loadDashboard();
+        showDashNotice(`Revoked registration ${registrationId}.`);
+      } catch (err) {
+        dashError.textContent = 'Network error revoking pass.';
+        dashError.classList.remove('hidden');
+      }
+    }
+
+    // Live auto-refresh every 15s while unlocked and no modal is open
+    setInterval(() => {
+      if (!adminKey || dashSection.classList.contains('hidden')) return;
+      if (spotModal && spotModal.open) return;
+      if (document.hidden) return;
+      loadDashboard();
+    }, 15000);
+
+    async function resendGreetingEmail(registrationId, btn) {
+      dashError.classList.add('hidden');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/admin/resend-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': adminKey
+          },
+          body: JSON.stringify({ registrationId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          dashError.textContent = data.error || 'Could not send greeting email.';
+          dashError.classList.remove('hidden');
+          return;
+        }
+        showDashNotice(`Greeting & pass email sent to ${data.email} (${data.registrationId}).`);
+      } catch (err) {
+        dashError.textContent = 'Network error sending greeting email.';
+        dashError.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
+
+    document.getElementById('quick-checkin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('quick-checkin-id');
+      const id = input.value.trim().toUpperCase();
+      if (!id) return;
+      performCheckin(id, 'checkin').then(() => {
+        input.value = '';
+        input.focus();
+      });
+    });
+
+    const spotModal = document.getElementById('spot-modal');
+    const spotError = document.getElementById('spot-error');
+    document.getElementById('open-spot-btn').addEventListener('click', () => {
+      spotError.classList.add('hidden');
+      spotModal.showModal();
+    });
+    document.getElementById('spot-cancel-btn').addEventListener('click', () => spotModal.close());
+
+    document.getElementById('spot-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      spotError.classList.add('hidden');
+      const persons = Number(document.getElementById('spot-persons').value);
+      const leadName = document.getElementById('spot-name').value.trim();
+      const rawNames = document.getElementById('spot-participants').value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const participantNames = rawNames.length === persons
+        ? rawNames
+        : (persons === 1 ? [leadName] : rawNames);
+      const selectedEvents = Array.from(document.querySelectorAll('input[name="spotEvents"]:checked')).map((c) => c.value);
+
+      const submitBtn = document.getElementById('spot-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+
+      try {
+        const res = await fetch('/api/admin/spot-register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': adminKey
+          },
+          body: JSON.stringify({
+            name: leadName,
+            college: document.getElementById('spot-college').value.trim(),
+            department: document.getElementById('spot-department').value.trim(),
+            year: document.getElementById('spot-year').value,
+            email: document.getElementById('spot-email').value.trim(),
+            phone: document.getElementById('spot-phone').value.trim(),
+            persons,
+            participantNames,
+            selectedEvents,
+            paperOrProjectTitle: document.getElementById('spot-title').value.trim(),
+            paymentMethod: document.getElementById('spot-method').value,
+            checkInNow: document.getElementById('spot-checkin-now').checked
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          spotError.textContent = data.error || 'Could not create on-spot registration.';
+          spotError.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('spot-form').reset();
+        spotModal.close();
+        await loadDashboard();
+        const tokens = (data.registration.foodTokens || []).map((t) => t.code).join(', ');
+        const mailNote = data.emailSent
+          ? `Greeting email sent to ${data.registration.email}`
+          : `Email NOT sent (check Gmail SMTP in .env)`;
+        showDashNotice(`On-spot pass created: ${data.registration.registrationId} • ${mailNote} | Food Tokens: ${tokens}`);
+      } catch (err) {
+        spotError.textContent = 'Network error creating on-spot registration.';
+        spotError.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create Paid Pass';
+      }
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      document.querySelectorAll('dialog[closedby="any"]').forEach((dlg) => {
+        let pressedOutside = false;
+        dlg.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dlg); });
+        dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+      });
+    }
+
+    if (adminKey) {
+      loadDashboard();
+    }
+  </script>
+</body>
+</html>

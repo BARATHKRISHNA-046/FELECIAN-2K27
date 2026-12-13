@@ -1,0 +1,18 @@
+{
+  "name": "felecian-2k27-portal",
+  "version": "1.0.0",
+  "description": "FELECIAN-2K27 Online Registration and Payment Portal for Department of ECE, Annapoorana Engineering College, Salem",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemailer": "^6.9.16"
+  }
+}

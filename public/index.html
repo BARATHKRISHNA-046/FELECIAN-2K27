@@ -1,0 +1,3658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FELECIAN-2K27 | Department of ECE — Annapoorana Engineering College</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-navy: #f3f7fc;
+      --bg-surface: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --cyan: #0891b2;
+      --pink: #db2777;
+      --amber: #d97706;
+      --emerald: #059669;
+      --danger: #dc2626;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --font-heading: 'Unbounded', system-ui, sans-serif;
+      --font-body: 'Manrope', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-navy);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Fixed 3D Three.js Canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 1;
+      background: radial-gradient(circle at 75% 18%, rgba(8, 145, 178, 0.08), transparent 45%),
+                  radial-gradient(circle at 18% 72%, rgba(219, 39, 119, 0.06), transparent 45%);
+    }
+
+    .container {
+      width: min(1160px, 100% - 2rem);
+      margin-inline: auto;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        width: min(1160px, 100% - 1.35rem);
+      }
+      #bg-canvas {
+        opacity: 0.52;
+      }
+    }
+
+    /* Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(255, 255, 255, 0.88);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      flex-wrap: nowrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-main);
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: clamp(0.88rem, 2.5vw, 1rem);
+      letter-spacing: 0.04em;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 2px;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .brand-sub {
+      font-family: var(--font-body);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.05rem;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0.45rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mobile-menu-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    @media (max-width: 960px) {
+      .nav-links {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+    }
+
+    /* Slide-in Mobile Navigation Drawer (Right Edge) */
+    dialog.Drawer {
+      --drawer-width: min(20rem, 84dvw, 100dvw - 24px);
+      --drawer-backdrop: 0;
+      inset: 0;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    dialog.Drawer::backdrop {
+      background: #0f172a;
+      opacity: calc(var(--drawer-backdrop) * 0.55);
+      backdrop-filter: none;
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .Drawer-scroller {
+      position: relative;
+      display: grid;
+      grid-template-columns: 100% var(--drawer-width);
+      overflow-x: scroll;
+      overscroll-behavior: none;
+      scrollbar-width: none;
+      scroll-snap-type: x mandatory;
+      width: 100%;
+      height: 100%;
+    }
+
+    .Drawer-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .Drawer-scroller {
+        scroll-behavior: smooth;
+      }
+    }
+
+    .Drawer-scroller::before {
+      content: '';
+      scroll-snap-align: start;
+      scroll-initial-target: nearest;
+    }
+
+    .Drawer-sheet {
+      display: flex;
+      flex-direction: column;
+      height: 100svh;
+      background: #ffffff;
+      color: var(--text-main);
+      border-left: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: -18px 0 42px rgba(15, 23, 42, 0.18);
+      overflow-y: auto;
+      scroll-snap-align: end;
+      scrollbar-width: none;
+      padding: 1rem 1.15rem 1.5rem;
+    }
+
+    @supports (animation-timeline: scroll()) {
+      dialog.Drawer {
+        timeline-scope: --drawer-fade;
+        animation: fade-drawer-backdrop linear both;
+        animation-timeline: --drawer-fade;
+      }
+      .Drawer-scroller {
+        scroll-timeline: --drawer-fade x;
+      }
+      @property --drawer-backdrop {
+        syntax: '<number>';
+        inherits: true;
+        initial-value: 0;
+      }
+      @keyframes fade-drawer-backdrop {
+        0% { --drawer-backdrop: 0; }
+        100% { --drawer-backdrop: 1; }
+      }
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      margin-bottom: 0.85rem;
+    }
+
+    .drawer-nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .drawer-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 46px;
+      padding: 0.65rem 0.85rem;
+      border-radius: 12px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: #f8fafc;
+      color: var(--text-main);
+      text-decoration: none;
+      font-family: var(--font-body);
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .drawer-link:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .drawer-link.is-cta {
+      background: linear-gradient(135deg, #0891b2, #0284c7);
+      color: #ffffff;
+      border-color: transparent;
+      justify-content: center;
+      margin-top: 0.35rem;
+    }
+
+    .drawer-sub-links {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(15, 23, 42, 0.1);
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .drawer-sub-links a {
+      flex: 1;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-decoration: none;
+      padding: 0.55rem 0.5rem;
+      border-radius: 10px;
+      border: 1px solid rgba(8, 145, 178, 0.25);
+      background: rgba(8, 145, 178, 0.06);
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 0.4rem 0.25rem;
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: var(--cyan);
+    }
+
+    .nav-cta {
+      background: linear-gradient(135deg, #0891b2, #0284c7);
+      color: #ffffff !important;
+      padding: 0.55rem 1rem !important;
+      border-radius: 999px;
+      font-weight: 700 !important;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: calc(100svh - 64px);
+      display: grid;
+      align-items: center;
+      padding: 3.5rem 0 4rem;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        min-height: auto;
+        padding: 2.5rem 0 3rem;
+      }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid rgba(8, 145, 178, 0.3);
+      background: rgba(8, 145, 178, 0.08);
+      color: var(--cyan);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-title {
+      position: relative;
+      font-family: var(--font-heading);
+      font-size: clamp(1.95rem, 8.2vw, 4.35rem);
+      font-weight: 800;
+      line-height: 1.06;
+      margin: 0 0 1rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(110deg, #0f172a 10%, #0891b2 55%, #d97706 95%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      word-break: break-word;
+    }
+
+    /* Signal-drop glitch effect only when motion is allowed */
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-title::before,
+      .hero-title::after {
+        content: attr(data-text);
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .hero-title::before {
+        color: var(--cyan);
+        animation: glitch-cyan 5.5s infinite;
+      }
+
+      .hero-title::after {
+        color: var(--pink);
+        animation: glitch-pink 5.5s infinite;
+      }
+    }
+
+    @keyframes glitch-cyan {
+      0%, 91%, 100% { opacity: 0; transform: translate(0, 0); clip-path: inset(0 0 100% 0); }
+      92% { opacity: 0.75; transform: translate(-3px, 1px); clip-path: inset(12% 0 58% 0); }
+      94% { opacity: 0.6; transform: translate(2px, -1px); clip-path: inset(52% 0 22% 0); }
+      96% { opacity: 0; transform: translate(0, 0); }
+    }
+
+    @keyframes glitch-pink {
+      0%, 91%, 100% { opacity: 0; transform: translate(0, 0); clip-path: inset(100% 0 0 0); }
+      92.5% { opacity: 0.75; transform: translate(3px, -1px); clip-path: inset(38% 0 36% 0); }
+      94.5% { opacity: 0.6; transform: translate(-2px, 1px); clip-path: inset(70% 0 8% 0); }
+      96% { opacity: 0; transform: translate(0, 0); }
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      color: #334155;
+      max-width: 58ch;
+      margin: 0 0 1.75rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 48px;
+      padding: 0.8rem 1.45rem;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0891b2, #0284c7);
+      color: #ffffff;
+      box-shadow: 0 10px 26px rgba(8, 145, 178, 0.22);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 14px 30px rgba(8, 145, 178, 0.32);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text-main);
+      border-color: rgba(15, 23, 42, 0.2);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* Countdown */
+    .countdown-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.15rem 1.25rem;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+      max-width: 520px;
+    }
+
+    .countdown-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .cd-box {
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: 10px;
+      padding: 0.65rem 0.4rem;
+      text-align: center;
+    }
+
+    .cd-val {
+      display: block;
+      font-family: var(--font-heading);
+      font-size: clamp(1.25rem, 3vw, 1.75rem);
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .cd-unit {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .hero-side-panel {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(217, 119, 6, 0.28);
+      border-radius: 18px;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+    }
+
+    .hero-side-panel h2 {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      margin: 0 0 0.9rem;
+      color: var(--amber);
+    }
+
+    .perk-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      color: #1e293b;
+    }
+
+    .perk-list li {
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-start;
+    }
+
+    .perk-badge {
+      color: var(--cyan);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Sections */
+    section {
+      padding: 4rem 0;
+    }
+
+    .section-head {
+      margin-bottom: 2rem;
+    }
+
+    .section-kicker {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--pink);
+      margin-bottom: 0.4rem;
+    }
+
+    .section-title {
+      font-family: var(--font-heading);
+      font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+      margin: 0 0 0.5rem;
+      color: #0f172a;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      margin: 0;
+      max-width: 65ch;
+    }
+
+    /* Event Cards with 3D Tilt */
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr));
+      gap: 1.25rem;
+      perspective: 1000px;
+    }
+
+    .event-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 16px;
+      padding: 1.35rem;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      transform-style: preserve-3d;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .event-card:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 16px 36px rgba(8, 145, 178, 0.14);
+    }
+
+    .event-card.is-selected {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px var(--amber), 0 14px 30px rgba(217, 119, 6, 0.16);
+    }
+
+    .event-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .event-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .tag-tech {
+      background: rgba(8, 145, 178, 0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(8, 145, 178, 0.3);
+    }
+
+    .tag-nontech {
+      background: rgba(219, 39, 119, 0.1);
+      color: #be185d;
+      border: 1px solid rgba(219, 39, 119, 0.3);
+    }
+
+    .event-no {
+      font-family: var(--font-heading);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .event-card h3 {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      margin: 0.5rem 0 0.2rem;
+      color: #0f172a;
+    }
+
+    .event-type {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--amber);
+      margin-bottom: 0.45rem;
+    }
+
+    .event-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .event-toggle-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(8, 145, 178, 0.35);
+      background: rgba(8, 145, 178, 0.08);
+      color: var(--cyan);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .event-card.is-selected .event-toggle-btn {
+      background: var(--amber);
+      color: #ffffff;
+      border-color: var(--amber);
+    }
+
+    .event-meta-line {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.75rem;
+    }
+
+    .event-card-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.55rem;
+      align-items: center;
+    }
+
+    .event-details-btn {
+      min-height: 44px;
+      padding: 0 0.85rem;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .event-details-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* Timeline & FAQ */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: 1rem;
+    }
+
+    .timeline-item {
+      background: var(--bg-card);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-left: 4px solid var(--cyan);
+      border-radius: 14px;
+      padding: 1.05rem 1.15rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .timeline-item.is-break {
+      border-left-color: var(--amber);
+    }
+
+    .timeline-time {
+      font-family: var(--font-heading);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      margin-bottom: 0.25rem;
+    }
+
+    .timeline-item.is-break .timeline-time {
+      color: var(--amber);
+    }
+
+    .timeline-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text-main);
+      margin-bottom: 0.2rem;
+    }
+
+    .timeline-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .accordion {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .accordion details {
+      background: var(--bg-card);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 14px;
+      padding: 0.2rem 1.15rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .accordion summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.95rem 0;
+      font-weight: 700;
+      font-size: 0.97rem;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .accordion summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .accordion summary::before {
+      content: "";
+      inline-size: 0.65rem;
+      block-size: 0.65rem;
+      flex-shrink: 0;
+      border-right: 2.2px solid var(--cyan);
+      border-bottom: 2.2px solid var(--cyan);
+      transform: rotate(-45deg);
+      transition: transform 0.2s ease;
+    }
+
+    .accordion details[open] > summary::before {
+      transform: rotate(45deg);
+    }
+
+    .accordion details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    .accordion details:not([open])::details-content {
+      block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .accordion details::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.25s;
+        transition-timing-function: ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .faq-answer {
+      margin: 0 0 1rem 1.3rem;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Native Modal Dialogs */
+    dialog:modal {
+      overscroll-behavior: contain;
+      margin: auto;
+      width: min(620px, calc(100% - 2rem));
+      max-height: min(88vh, 760px);
+      overflow-y: auto;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      border-radius: 20px;
+      padding: 1.5rem;
+      background: #ffffff;
+      color: var(--text-main);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+    }
+
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .dialog-title {
+      font-family: var(--font-heading);
+      font-size: 1.18rem;
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    .dialog-close-btn {
+      min-width: 40px;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.65rem;
+      margin: 0.85rem 0 1rem;
+    }
+
+    .modal-meta-pill {
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.84rem;
+    }
+
+    .modal-meta-pill span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .rules-list {
+      margin: 0.5rem 0 1.25rem;
+      padding-left: 1.2rem;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .rules-list li {
+      margin-bottom: 0.4rem;
+    }
+
+    .nav-link-btn {
+      background: transparent;
+      border: 1px solid rgba(8, 145, 178, 0.35);
+      border-radius: 8px;
+      color: var(--cyan);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 0.42rem 0.75rem;
+      cursor: pointer;
+    }
+
+    .nav-link-btn:hover {
+      background: rgba(8, 145, 178, 0.08);
+    }
+
+    .reg-id-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: 12px;
+      padding: 0.45rem;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .qr-box svg, .qr-box img {
+      display: block;
+      width: 92px;
+      height: 92px;
+    }
+
+    .token-item-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .token-qr svg, .token-qr img {
+      display: block;
+      width: 64px;
+      height: 64px;
+    }
+
+    .btn-whatsapp {
+      background: #16a34a;
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .upi-panel {
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 14px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .upi-qr-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.75rem;
+    }
+
+    .upi-qr-card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: 14px;
+      padding: 0.85rem;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .upi-qr-card svg {
+      display: block;
+      width: 196px;
+      height: 196px;
+    }
+
+    .upi-qr-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+    }
+
+    .upi-id-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: #ffffff;
+      border: 1px dashed rgba(8, 145, 178, 0.45);
+      border-radius: 10px;
+      padding: 0.55rem 0.75rem;
+      margin-top: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    #upi-utr-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .pending-card {
+      background: linear-gradient(155deg, #ffffff, #fffbeb);
+      border: 2px solid var(--amber);
+      border-radius: 20px;
+      padding: clamp(1.4rem, 3vw, 2.25rem);
+      box-shadow: 0 20px 48px rgba(217, 119, 6, 0.12);
+    }
+
+    .pending-badge {
+      display: inline-block;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.85rem;
+    }
+
+    @media (max-width: 560px) {
+      .upi-pay-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .upi-apps-stack {
+        width: 100%;
+      }
+    }
+
+    .coord-link {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .coord-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Info Grid: Fee & Food Schedule */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: 1.5rem;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+      section {
+        padding: 2.35rem 0;
+      }
+      .hero {
+        padding: 1.35rem 0 2.15rem;
+      }
+      .eyebrow {
+        font-size: 0.72rem;
+        padding: 0.35rem 0.7rem;
+        margin-bottom: 0.85rem;
+      }
+      .hero-sub {
+        margin-bottom: 1.25rem;
+      }
+      .hero-actions {
+        flex-direction: column;
+        gap: 0.65rem;
+        margin-bottom: 1.35rem;
+      }
+      .hero-actions .btn {
+        width: 100%;
+      }
+      .countdown-card {
+        padding: 0.9rem;
+      }
+      .countdown-grid {
+        gap: 0.45rem;
+      }
+      .cd-box {
+        padding: 0.5rem 0.25rem;
+      }
+      .hero-side-panel {
+        padding: 1.15rem;
+      }
+      .event-card {
+        padding: 1.05rem;
+      }
+      .panel {
+        padding: 1.05rem;
+      }
+      .form-card {
+        padding: 1.05rem;
+        border-radius: 16px;
+      }
+      fieldset {
+        padding: 0.8rem;
+      }
+      .summary-card {
+        position: static;
+        padding: 1.1rem;
+      }
+      .reg-id-flex {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .reg-id-flex .qr-box {
+        align-self: center;
+      }
+      dialog:modal:not(.Drawer) {
+        width: calc(100% - 1rem);
+        max-height: 92dvh;
+        padding: 1rem;
+        border-radius: 16px;
+      }
+      th, td {
+        padding: 0.55rem 0.4rem;
+        font-size: 0.84rem;
+      }
+      footer {
+        padding-bottom: 5.25rem;
+      }
+    }
+
+    /* Mobile Bottom Quick Action Bar */
+    .mobile-bottom-bar {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .mobile-bottom-bar {
+        position: fixed;
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: max(0.75rem, env(safe-area-inset-bottom));
+        z-index: 18;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.55rem;
+        padding: 0.5rem;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+        backdrop-filter: blur(12px);
+        transition: transform 0.22s ease, opacity 0.22s ease;
+      }
+      .mobile-bottom-bar.is-hidden {
+        transform: translateY(120%);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .mobile-bottom-bar .btn {
+        min-height: 44px;
+        padding: 0.55rem 0.9rem;
+        font-size: 0.9rem;
+        border-radius: 11px;
+      }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 18px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .panel h3 {
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      margin: 0 0 1rem;
+      color: var(--cyan);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.5rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    th {
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Registration Form */
+    .reg-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+      gap: 1.75rem;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .reg-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: clamp(1.25rem, 3vw, 2rem);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .full-span {
+      grid-column: 1 / -1;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .field label,
+    fieldset legend {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #0f172a;
+    }
+
+    .req-star {
+      color: var(--pink);
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.72rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.22);
+      background: #ffffff;
+      color: var(--text-main);
+      font: inherit;
+      font-size: max(1rem, 1em);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    input:is(:user-invalid, .user-invalid-fallback),
+    select:is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--danger);
+      background: #fef2f2;
+    }
+
+    input:user-valid,
+    select:user-valid {
+      border-color: rgba(16, 185, 129, 0.75);
+    }
+
+    .error-msg {
+      display: none;
+      color: var(--danger);
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-top: 0.15rem;
+    }
+
+    input:is(:user-invalid, .user-invalid-fallback) ~ .error-msg,
+    select:is(:user-invalid, .user-invalid-fallback) ~ .error-msg,
+    .field.has-error .error-msg {
+      display: block;
+    }
+
+    fieldset {
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      padding: 1rem;
+      margin: 0;
+      background: #f8fafc;
+    }
+
+    fieldset legend {
+      padding: 0 0.45rem;
+    }
+
+    .persons-radios {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.4rem;
+    }
+
+    @media (max-width: 520px) {
+      .persons-radios {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .radio-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 48px;
+      padding: 0.6rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      background: #ffffff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .radio-pill input[type="radio"] {
+      accent-color: var(--cyan);
+      width: 18px;
+      height: 18px;
+      margin: 0;
+    }
+
+    .radio-pill:has(input:checked) {
+      border-color: var(--cyan);
+      background: rgba(8, 145, 178, 0.08);
+    }
+
+    .events-checklist {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 640px) {
+      .events-checklist {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .check-tile {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      min-height: 48px;
+      padding: 0.65rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    .check-tile input[type="checkbox"] {
+      accent-color: var(--amber);
+      width: 18px;
+      height: 18px;
+      margin-top: 0.2rem;
+      flex-shrink: 0;
+    }
+
+    .check-tile:has(input:checked) {
+      border-color: var(--amber);
+      background: rgba(217, 119, 6, 0.08);
+    }
+
+    .check-tile-text {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.9rem;
+    }
+
+    .check-tile-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .participant-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 640px) {
+      .participant-inputs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sticky Summary Card */
+    .summary-card {
+      position: sticky;
+      top: 84px;
+      background: var(--bg-card);
+      border: 1px solid rgba(217, 119, 6, 0.32);
+      border-radius: 20px;
+      padding: 1.5rem;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+
+    .summary-card h3 {
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      margin: 0 0 1rem;
+      color: var(--amber);
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.94rem;
+    }
+
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 1rem 0 0.35rem;
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      color: var(--cyan);
+    }
+
+    .form-banner {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .form-banner.error {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    .form-banner.info {
+      background: #ecfeff;
+      border: 1px solid #67e8f9;
+      color: #155e75;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Success Pass Card */
+    .success-card {
+      background: linear-gradient(155deg, #ffffff, #ecfdf5);
+      border: 2px solid var(--emerald);
+      border-radius: 20px;
+      padding: clamp(1.4rem, 3vw, 2.25rem);
+      box-shadow: 0 20px 48px rgba(5, 150, 105, 0.12);
+    }
+
+    .success-badge {
+      display: inline-block;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #34d399;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.85rem;
+    }
+
+    .reg-id-box {
+      background: #ffffff;
+      border: 1px solid rgba(217, 119, 6, 0.4);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      margin: 1rem 0 1.25rem;
+    }
+
+    .reg-id-value {
+      font-family: var(--font-heading);
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      color: var(--amber);
+      letter-spacing: 0.05em;
+    }
+
+    .token-list {
+      list-style: none;
+      padding: 0;
+      margin: 0.75rem 0 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: 0.75rem;
+    }
+
+    .token-item {
+      background: #ffffff;
+      border: 1px solid rgba(8, 145, 178, 0.32);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+    }
+
+    .token-code {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid rgba(15, 23, 42, 0.1);
+      background: rgba(255, 255, 255, 0.92);
+      padding: 3rem 0 2.5rem;
+      margin-top: 2rem;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .footer-col h4 {
+      font-family: var(--font-heading);
+      font-size: 0.92rem;
+      color: var(--amber);
+      margin: 0 0 0.7rem;
+    }
+
+    .footer-col p, .footer-col li {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin: 0.25rem 0;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .footer-bottom {
+      margin-top: 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .footer-bottom a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    @media print {
+      #bg-canvas, .topbar, .hero, #events, #timeline, #schedule, #faq, #register-form-wrap, footer, dialog, .mobile-bottom-bar {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+        color: #0f172a;
+      }
+      .success-card {
+        border-color: #0f172a;
+        background: #ffffff;
+        color: #0f172a;
+        box-shadow: none;
+      }
+      .reg-id-box, .token-item {
+        background: #f8fafc;
+        border-color: #334155;
+      }
+      .reg-id-value, .token-code {
+        color: #0f172a;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="#top" class="brand">
+          <img src="/aec-logo.jpg" alt="Annapoorana Engineering College logo" class="brand-logo">
+          <span class="brand-text">
+            <span>FELECIAN-2K27</span>
+            <span class="brand-sub">Annapoorana Engineering College, Salem</span>
+          </span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="#events">Events</a>
+          <a href="#timeline">Timeline</a>
+          <a href="#schedule">Fee &amp; Food</a>
+          <a href="#faq">FAQ</a>
+          <a href="#coordinators">Coordinators</a>
+          <button type="button" id="open-lookup-nav" class="nav-link-btn">Find My Pass</button>
+          <a href="#register" class="nav-cta">Register Now</a>
+        </nav>
+        <button
+          type="button"
+          id="mobile-menu-btn"
+          class="mobile-menu-btn"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <div class="eyebrow">Department of ECE &bull; Annapoorana Engineering College, Salem</div>
+            <h1 class="hero-title" data-text="FELECIAN-2K27">FELECIAN-2K27</h1>
+            <p class="hero-sub">
+              National Level Technical Symposium powered by signals, silicon, and innovation.
+              Register online, scan the UPI QR code with any UPI app (zero extra fees), and get your registration ID and food tokens.
+            </p>
+            <div class="hero-actions">
+              <a href="#register" class="btn btn-primary">Register &amp; Pay (Rs 250 / head)</a>
+              <a href="#events" class="btn btn-secondary">Explore 8 Events</a>
+              <button type="button" id="open-lookup-hero" class="btn btn-secondary">Find / Print Pass</button>
+            </div>
+            <div class="countdown-card" aria-label="Countdown to symposium">
+              <div class="countdown-label" id="countdown-heading">Countdown to Symposium</div>
+              <div class="countdown-grid" role="timer" aria-live="off">
+                <div class="cd-box"><span class="cd-val" id="cd-days">00</span><span class="cd-unit">Days</span></div>
+                <div class="cd-box"><span class="cd-val" id="cd-hours">00</span><span class="cd-unit">Hours</span></div>
+                <div class="cd-box"><span class="cd-val" id="cd-mins">00</span><span class="cd-unit">Mins</span></div>
+                <div class="cd-box"><span class="cd-val" id="cd-secs">00</span><span class="cd-unit">Secs</span></div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="hero-side-panel">
+            <h2>One Pass. Full Symposium Access.</h2>
+            <ul class="perk-list">
+              <li><span class="perk-badge">01</span><span><strong>Rs 250 per head</strong> covers participation across all 8 technical &amp; non-technical events.</span></li>
+              <li><span class="perk-badge">02</span><span><strong>Instant Registration ID</strong> (<code>FEL27-XXXX</code>) issued right after UPI payment &amp; UTR entry.</span></li>
+              <li><span class="perk-badge">03</span><span><strong>Individual Food Tokens</strong> for every person in your team (snacks + lunch included).</span></li>
+              <li><span class="perk-badge">04</span><span><strong>Email Confirmation</strong> delivered immediately with your pass &amp; token codes.</span></li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Events Section -->
+      <section id="events">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Symposium Lineup</div>
+            <h2 class="section-title">Technical &amp; Non-Technical Events</h2>
+            <p class="section-desc">
+              Events 1 to 5 are technical; events 6 to 8 are non-technical. Click any card to pre-select it in your registration form.
+            </p>
+          </div>
+          <div id="events-grid" class="events-grid"></div>
+        </div>
+      </section>
+
+      <!-- Symposium Day Timeline -->
+      <section id="timeline">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Event Day Flow</div>
+            <h2 class="section-title">Symposium Schedule</h2>
+            <p class="section-desc">
+              Plan your day across registration check-in, technical rounds, refreshments, and valedictory awards.
+            </p>
+          </div>
+          <div class="timeline-grid">
+            <div class="timeline-item">
+              <div class="timeline-time">09:00 AM – 09:30 AM</div>
+              <div class="timeline-title">Gate Check-In &amp; Kit Verification</div>
+              <div class="timeline-desc">Scan your Registration Pass QR at the ECE Block registration desk.</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-time">09:30 AM – 10:15 AM</div>
+              <div class="timeline-title">Inaugural Ceremony</div>
+              <div class="timeline-desc">Welcome address, keynote talk &amp; event briefing at ECE Seminar Hall.</div>
+            </div>
+            <div class="timeline-item is-break">
+              <div class="timeline-time">10:15 AM – 10:45 AM</div>
+              <div class="timeline-title">Morning Snacks &amp; Tea</div>
+              <div class="timeline-desc">Redeem your Food Token QR at the hospitality counter.</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-time">10:30 AM – 01:00 PM</div>
+              <div class="timeline-title">Technical Events (Morning Session)</div>
+              <div class="timeline-desc">Technical Vision, Innovation Arena, Circuit Clash &amp; Brainwave Prelims.</div>
+            </div>
+            <div class="timeline-item is-break">
+              <div class="timeline-time">01:00 PM – 02:00 PM</div>
+              <div class="timeline-title">Symposium Lunch</div>
+              <div class="timeline-desc">Show each participant's Food Token QR for one-time lunch distribution.</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-time">02:00 PM – 03:30 PM</div>
+              <div class="timeline-title">Code the Chip &amp; Non-Tech Events</div>
+              <div class="timeline-desc">Embedded Coding, Signal Hunt, Frequency Fusion &amp; Meme-O-Tronics.</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-time">03:45 PM – 04:30 PM</div>
+              <div class="timeline-title">Valedictory &amp; Prize Distribution</div>
+              <div class="timeline-desc">Winner announcements, cash prizes, and participation E-Certificates.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fee and Food Plan -->
+      <section id="schedule">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Fee &amp; Hospitality</div>
+            <h2 class="section-title">Entry Fee &amp; Food Token Plan</h2>
+            <p class="section-desc">
+              Register solo or as a group of up to 4 participants. Each participant receives a unique food token code for one-time snacks and lunch distribution.
+            </p>
+          </div>
+
+          <div class="info-grid">
+            <div class="panel">
+              <h3>Entry Fee Matrix</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Persons</th>
+                    <th>Amount Payable</th>
+                    <th>Food Tokens</th>
+                  </tr>
+                </thead>
+                <tbody id="fee-table-body">
+                  <tr><td>1 Person</td><td>Rs 250</td><td>1 Token</td></tr>
+                  <tr><td>2 Persons</td><td>Rs 500</td><td>2 Tokens</td></tr>
+                  <tr><td>3 Persons</td><td>Rs 750</td><td>3 Tokens</td></tr>
+                  <tr><td>4 Persons</td><td>Rs 1000</td><td>4 Tokens</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="panel">
+              <h3>Snacks &amp; Lunch Details</h3>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Meal</th>
+                      <th>Time</th>
+                      <th>Menu</th>
+                      <th>Counter Location</th>
+                    </tr>
+                  </thead>
+                  <tbody id="meal-table-body"></tbody>
+                </table>
+              </div>
+              <p class="hint" style="margin-top:0.85rem;" id="venue-line"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Registration & Payment Section -->
+      <section id="register">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Online Registration</div>
+            <h2 class="section-title">Register &amp; Pay Online</h2>
+            <p class="section-desc">
+              Fill in your details below. Total updates automatically. Duplicate registrations using the same email or WhatsApp number are blocked.
+            </p>
+          </div>
+
+          <!-- Pending Verification View (shown after submitting UPI UTR) -->
+          <div id="pending-view" class="pending-card hidden" tabindex="-1">
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.85rem;">
+              <span class="pending-badge" style="margin-bottom:0;">UPI UTR Submitted &bull; Pending Verification</span>
+            </div>
+            <h3 style="font-family:var(--font-heading);font-size:1.45rem;margin:0 0 0.4rem;">Registration Received — Verification in Progress</h3>
+            <p class="hint" id="pending-status-note" style="color:#334155;">
+              Our coordinator is verifying your UPI payment. Once approved, your Registration ID and Food Tokens will be issued and emailed to you.
+            </p>
+
+            <div class="reg-id-box">
+              <div class="hint" style="text-transform:uppercase;letter-spacing:0.08em;">Submission Reference</div>
+              <div class="reg-id-value" id="pending-ref-id" style="font-size:clamp(1.15rem,3vw,1.5rem);">UPI_...</div>
+              <div class="hint" id="pending-meta" style="margin-top:0.35rem;color:#334155;"></div>
+              <div class="hint" id="pending-utr-line" style="margin-top:0.25rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#0f172a;font-weight:700;"></div>
+            </div>
+
+            <div id="pending-check-banner" class="form-banner info hidden" role="status" aria-live="polite"></div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;">
+              <button type="button" class="btn btn-primary" id="pending-check-btn">Check Approval Status Now</button>
+              <button type="button" class="btn btn-secondary" id="pending-new-reg-btn">Register Another Team</button>
+            </div>
+          </div>
+
+          <!-- Success View (shown after admin UPI approval or pass lookup) -->
+          <div id="success-view" class="success-card hidden" tabindex="-1">
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.85rem;">
+              <span class="success-badge" style="margin-bottom:0;">Payment Verified &amp; Confirmed</span>
+              <span id="success-checkin-badge" class="event-tag tag-tech hidden">Checked In at Venue</span>
+            </div>
+            <h3 style="font-family:var(--font-heading);font-size:1.5rem;margin:0 0 0.4rem;">You're Registered for FELECIAN-2K27!</h3>
+            <p class="hint" id="success-email-note" style="color:#334155;"></p>
+
+            <div class="reg-id-box reg-id-flex">
+              <div>
+                <div class="hint" style="text-transform:uppercase;letter-spacing:0.08em;">Registration ID</div>
+                <div class="reg-id-value" id="success-reg-id">FEL27-0001</div>
+                <div class="hint" id="success-meta" style="margin-top:0.35rem;color:#334155;"></div>
+              </div>
+              <div class="qr-box" id="pass-qr-wrap">
+                <div id="pass-qr-target"></div>
+                <span class="hint" style="margin:0;font-size:0.72rem;">Scan at Gate</span>
+              </div>
+            </div>
+
+            <h4 style="font-family:var(--font-heading);font-size:1rem;margin:0 0 0.25rem;color:var(--cyan);">Your Food Tokens (Snacks &amp; Lunch)</h4>
+            <p class="hint" style="margin-top:0;">Show each QR code at the food counter. Each token works once for snacks and once for lunch.</p>
+            <ul class="token-list" id="success-tokens"></ul>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;">
+              <button type="button" class="btn btn-primary" id="print-pass-btn">Print / Save Pass</button>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" id="share-whatsapp-btn">Share on WhatsApp</a>
+              <button type="button" class="btn btn-secondary" id="download-cert-btn" disabled title="Available after venue check-in">E-Certificate (After Check-In)</button>
+              <button type="button" class="btn btn-secondary" id="new-reg-btn">Register Another Team</button>
+            </div>
+          </div>
+
+          <!-- Registration Form View -->
+          <div id="register-form-wrap" class="reg-layout">
+            <form id="reg-form" class="form-card" novalidate>
+              <div id="form-banner" class="form-banner hidden" role="alert" aria-live="assertive"></div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
+                  <input type="text" id="name" name="name" required minlength="2" autocomplete="name" data-error="name-error" enterkeyhint="next">
+                  <div id="name-error" class="error-msg">Error: Enter your full name (at least 2 characters).</div>
+                </div>
+
+                <div class="field">
+                  <label for="college">College Name <span class="req-star" aria-hidden="true">*</span></label>
+                  <input type="text" id="college" name="college" required minlength="2" autocomplete="organization" data-error="college-error" enterkeyhint="next">
+                  <div id="college-error" class="error-msg">Error: Enter your college name.</div>
+                </div>
+
+                <div class="field">
+                  <label for="department">Department <span class="req-star" aria-hidden="true">*</span></label>
+                  <input type="text" id="department" name="department" required list="dept-suggestions" data-error="department-error" enterkeyhint="next">
+                  <datalist id="dept-suggestions">
+                    <option value="ECE"></option>
+                    <option value="EEE"></option>
+                    <option value="CSE"></option>
+                    <option value="IT"></option>
+                    <option value="AI &amp; DS"></option>
+                    <option value="Biomedical"></option>
+                    <option value="Mechatronics"></option>
+                    <option value="Mechanical"></option>
+                  </datalist>
+                  <div id="department-error" class="error-msg">Error: Enter your department (e.g., ECE).</div>
+                </div>
+
+                <div class="field">
+                  <label for="year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
+                  <select id="year" name="year" required data-error="year-error">
+                    <option value="">Select year</option>
+                    <option value="1st Year">1st Year</option>
+                    <option value="2nd Year">2nd Year</option>
+                    <option value="3rd Year">3rd Year</option>
+                    <option value="4th Year">4th Year</option>
+                    <option value="PG / Other">PG / Other</option>
+                  </select>
+                  <div id="year-error" class="error-msg">Error: Select your year of study.</div>
+                </div>
+
+                <div class="field">
+                  <label for="email">Email Address <span class="req-star" aria-hidden="true">*</span></label>
+                  <span id="email-hint" class="hint">Confirmation &amp; food tokens are sent here</span>
+                  <input type="email" id="email" name="email" required autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="email-hint" data-error="email-error" enterkeyhint="next">
+                  <div id="email-error" class="error-msg">Error: Enter a valid email address (e.g., you@example.com).</div>
+                </div>
+
+                <div class="field">
+                  <label for="phone">WhatsApp Number <span class="req-star" aria-hidden="true">*</span></label>
+                  <span id="phone-hint" class="hint">10-digit Indian mobile number</span>
+                  <input type="tel" id="phone" name="phone" required inputmode="numeric" autocomplete="tel-national" pattern="(\+?91[\s\-]?)?[6-9]\d{9}" aria-describedby="phone-hint" data-error="phone-error" enterkeyhint="next">
+                  <div id="phone-error" class="error-msg">Error: Enter a valid 10-digit Indian mobile number starting with 6–9.</div>
+                </div>
+
+                <!-- Number of persons -->
+                <div class="full-span">
+                  <fieldset>
+                    <legend>Number of Persons <span class="req-star" aria-hidden="true">*</span></legend>
+                    <span class="hint">Each person gets 1 food token. Fee is Rs <span id="per-head-hint">250</span> per person.</span>
+                    <div class="persons-radios" id="persons-radios">
+                      <label class="radio-pill"><input type="radio" name="persons" value="1" checked> <span>1 Person</span></label>
+                      <label class="radio-pill"><input type="radio" name="persons" value="2"> <span>2 Persons</span></label>
+                      <label class="radio-pill"><input type="radio" name="persons" value="3"> <span>3 Persons</span></label>
+                      <label class="radio-pill"><input type="radio" name="persons" value="4"> <span>4 Persons</span></label>
+                    </div>
+                  </fieldset>
+                </div>
+
+                <!-- Participant Names -->
+                <div class="full-span">
+                  <fieldset>
+                    <legend>Participant Names (for Certificates &amp; Food Tokens) <span class="req-star" aria-hidden="true">*</span></legend>
+                    <div class="participant-inputs" id="participant-inputs"></div>
+                  </fieldset>
+                </div>
+
+                <!-- Event Selection -->
+                <div class="full-span" id="events-fieldset-wrap">
+                  <fieldset>
+                    <legend>Select Events <span class="req-star" aria-hidden="true">*</span></legend>
+                    <span class="hint">Choose one or more events you plan to participate in.</span>
+                    <div class="events-checklist" id="events-checklist"></div>
+                    <div id="events-error" class="error-msg" style="margin-top:0.5rem;">Error: Select at least one event to continue.</div>
+                  </fieldset>
+                </div>
+
+                <!-- Paper / Project Title -->
+                <div class="field full-span">
+                  <label for="paperOrProjectTitle">Paper or Project Title <span class="hint" style="font-weight:400;">(Optional — fill if joining Paper Presentation or Project Expo)</span></label>
+                  <input type="text" id="paperOrProjectTitle" name="paperOrProjectTitle" enterkeyhint="next">
+                </div>
+
+                <!-- Conditional Abstract / Drive Link -->
+                <div class="field full-span hidden" id="abstract-wrap">
+                  <label for="abstractOrLink">Abstract Summary or Drive / PPT Link <span class="hint" style="font-weight:400;">(Optional — for Paper Presentation / Project Expo)</span></label>
+                  <input type="text" id="abstractOrLink" name="abstractOrLink" placeholder="Paste Google Drive link or 1-line abstract summary" enterkeyhint="done">
+                </div>
+              </div>
+
+              <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center;">
+                <button type="submit" id="pay-btn" class="btn btn-primary" style="flex:1;min-width:220px;">
+                  Proceed to UPI Payment (Rs <span id="btn-amount">250</span>)
+                </button>
+              </div>
+            </form>
+
+            <!-- Summary Sidebar -->
+            <aside class="summary-card" aria-label="Registration fee summary">
+              <h3>Registration Summary</h3>
+              <div class="summary-row">
+                <span>Participants</span>
+                <strong id="sum-persons">1 person</strong>
+              </div>
+              <div class="summary-row">
+                <span>Entry Fee</span>
+                <strong id="sum-base">Rs 250</strong>
+              </div>
+              <div class="summary-row" id="sum-gateway-row">
+                <span>UPI Convenience Fee</span>
+                <strong id="sum-gateway">Zero (Rs 0)</strong>
+              </div>
+              <div class="summary-row">
+                <span>Food Tokens</span>
+                <strong id="sum-tokens">1 token</strong>
+              </div>
+              <div class="summary-row">
+                <span>Events Selected</span>
+                <strong id="sum-events-count">0</strong>
+              </div>
+              <div class="summary-total">
+                <span>Total</span>
+                <span id="sum-total">Rs 250</span>
+              </div>
+              <p class="hint" style="margin:0.5rem 0 0;">
+                Scan the <strong>UPI QR</strong> code with any UPI app — zero gateway charges.
+              </p>
+            </aside>
+          </div>
+        </div>
+      </section>
+      <!-- FAQ & Directions Section -->
+      <section id="faq">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Help &amp; Venue Info</div>
+            <h2 class="section-title">Frequently Asked Questions</h2>
+            <p class="section-desc">
+              Everything you need to know before arriving at Annapoorana Engineering College, Salem.
+            </p>
+          </div>
+
+          <div class="info-grid">
+            <section class="accordion" aria-labelledby="faq-list-label">
+              <h3 id="faq-list-label" style="font-family:var(--font-heading);font-size:1.02rem;color:var(--cyan);margin:0 0 0.25rem;">Participant Guide</h3>
+              <details>
+                <summary>Can I participate in multiple events with a single pass?</summary>
+                <p class="faq-answer">Yes! Your Rs 250 per-head pass gives full access to all 8 technical and non-technical events, as long as event timings do not overlap.</p>
+              </details>
+              <details>
+                <summary>Do we get OD (On-Duty) &amp; participation certificates?</summary>
+                <p class="faq-answer">Yes, official attendance/OD confirmation and participation certificates are provided to all checked-in participants, plus cash prizes &amp; merit certificates for winners.</p>
+              </details>
+              <details>
+                <summary>What should we bring on symposium day?</summary>
+                <p class="faq-answer">Bring your valid college ID card, your Registration Pass QR (or screenshot/email), and your PPT/hardware prototype if registered for Technical Vision or Innovation Arena.</p>
+              </details>
+              <details>
+                <summary>I closed the tab after paying. How do I get my pass back?</summary>
+                <p class="faq-answer">Click <strong>Find My Pass</strong> in the top bar and enter your Registration ID or Email along with your registered WhatsApp number to view and print your QR pass anytime.</p>
+              </details>
+              <details>
+                <summary>Is on-spot registration available?</summary>
+                <p class="faq-answer">Limited on-spot registrations are accepted at the ECE Registration Desk from 8:45 AM to 9:30 AM (Cash / UPI), though online registration is recommended to lock your slot.</p>
+              </details>
+            </section>
+
+            <div class="panel">
+              <h3>Campus Venue &amp; Directions</h3>
+              <p style="margin:0 0 0.75rem;color:var(--text-muted);font-size:0.93rem;">
+                <strong>Annapoorana Engineering College (Autonomous)</strong><br>
+                NH-47, Sankari Main Road, Periyaseeragapadi,<br>
+                Salem, Tamil Nadu 636308
+              </p>
+              <ul class="rules-list" style="margin-bottom:1.1rem;">
+                <li>Reporting Desk: <strong>ECE Block Ground Floor</strong> from 8:45 AM.</li>
+                <li>Well-connected by Salem–Sankari highway buses (stop: Periyaseeragapadi / AEC).</li>
+                <li>Need quick help? Tap any student coordinator below to call or WhatsApp.</li>
+              </ul>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Annapoorana+Engineering+College+Salem"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary"
+                style="width:100%;"
+              >Open Campus in Google Maps</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Coordinators & Venue Footer -->
+    <footer id="coordinators">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-col">
+            <h4>Organised By</h4>
+            <p><strong>Department of Electronics and Communication Engineering</strong></p>
+            <p>Annapoorana Engineering College, Salem</p>
+            <p id="footer-venue" style="color:#334155;margin-top:0.5rem;"></p>
+          </div>
+          <div class="footer-col">
+            <h4>Leadership</h4>
+            <ul>
+              <li><strong>Convenor:</strong> Dr. A. Anbuchezian (Principal)</li>
+              <li><strong>Co-convenor:</strong> Dr. D. Ramesh (HOD / ECE)</li>
+              <li><strong>Staff Coordinators:</strong> S. Jayakumar, Devipriya</li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Student Coordinators</h4>
+            <ul id="student-coordinators-list"></ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>FELECIAN-2K27 &bull; National Level Technical Symposium</span>
+          <span>
+            Organiser tools: <a href="/admin.html">Admin Dashboard</a> &bull; <a href="/food.html">Food Counter</a>
+          </span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mobile Bottom Quick Action Bar -->
+  <div class="mobile-bottom-bar" id="mobile-bottom-bar" aria-label="Quick mobile actions">
+    <a href="#register" class="btn btn-primary" id="mobile-bar-register">Register &bull; Rs 250</a>
+    <button type="button" class="btn btn-secondary" id="mobile-bar-lookup">Find Pass</button>
+  </div>
+
+  <!-- Mobile Slide-in Navigation Drawer -->
+  <dialog class="Drawer" id="mobile-drawer" aria-label="Navigation menu">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet" aria-label="Mobile navigation">
+        <div class="drawer-head">
+          <div class="brand" style="font-size:0.9rem;">
+            <img src="/aec-logo.jpg" alt="" class="brand-logo" style="width:34px;height:34px;">
+            <span>FELECIAN-2K27</span>
+          </div>
+          <button type="button" id="mobile-drawer-close" class="dialog-close-btn" aria-label="Close menu" autofocus>✕</button>
+        </div>
+        <ul class="drawer-nav-list">
+          <li><a href="#events" class="drawer-link" data-drawer-close>Events (8) <span>&rarr;</span></a></li>
+          <li><a href="#timeline" class="drawer-link" data-drawer-close>Symposium Timeline <span>&rarr;</span></a></li>
+          <li><a href="#schedule" class="drawer-link" data-drawer-close>Fee &amp; Food Plan <span>&rarr;</span></a></li>
+          <li><a href="#faq" class="drawer-link" data-drawer-close>FAQ &amp; Campus Map <span>&rarr;</span></a></li>
+          <li><a href="#coordinators" class="drawer-link" data-drawer-close>Coordinators <span>&rarr;</span></a></li>
+          <li><button type="button" id="mobile-lookup-btn" class="drawer-link">Find / Print My Pass <span>&rarr;</span></button></li>
+          <li><a href="#register" class="drawer-link is-cta" data-drawer-close>Register &amp; Pay Now</a></li>
+        </ul>
+        <div class="drawer-sub-links">
+          <a href="/admin.html">Admin Dashboard</a>
+          <a href="/food.html">Food Counter</a>
+        </div>
+      </nav>
+    </div>
+  </dialog>
+
+  <!-- Event Rules & Schedule Modal -->
+  <dialog id="event-modal" closedby="any" aria-labelledby="event-modal-title">
+    <div class="dialog-head">
+      <div>
+        <span id="event-modal-tag" class="event-tag tag-tech">Technical</span>
+        <h1 id="event-modal-title" class="dialog-title" style="margin-top:0.45rem;">Event Title</h1>
+        <div id="event-modal-type" class="event-type" style="margin:0.15rem 0 0;">Type</div>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="dialog-close-btn" aria-label="Close event details">✕</button>
+      </form>
+    </div>
+    <p id="event-modal-desc" style="margin:0;color:var(--text-muted);font-size:0.94rem;"></p>
+    <div class="modal-meta-grid">
+      <div class="modal-meta-pill"><span>Timing</span><strong id="event-modal-time">—</strong></div>
+      <div class="modal-meta-pill"><span>Venue</span><strong id="event-modal-venue">—</strong></div>
+      <div class="modal-meta-pill"><span>Team Size</span><strong id="event-modal-team">—</strong></div>
+      <div class="modal-meta-pill"><span>Awards</span><strong id="event-modal-prize">—</strong></div>
+    </div>
+    <h2 style="font-family:var(--font-heading);font-size:0.92rem;color:var(--cyan);margin:0 0 0.35rem;">Rules &amp; Guidelines</h2>
+    <ul id="event-modal-rules" class="rules-list"></ul>
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:flex-end;">
+      <form method="dialog">
+        <button type="submit" class="btn btn-secondary">Close</button>
+      </form>
+      <button type="button" id="event-modal-select-btn" class="btn btn-primary" autofocus>Select This Event</button>
+    </div>
+  </dialog>
+
+  <!-- Find My Pass Modal -->
+  <dialog id="lookup-modal" closedby="any" aria-labelledby="lookup-modal-title">
+    <div class="dialog-head">
+      <div>
+        <h1 id="lookup-modal-title" class="dialog-title">Find / Print My Pass</h1>
+        <p class="hint" style="margin:0.25rem 0 0;">Retrieve your Registration QR Pass and Food Tokens anytime.</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="dialog-close-btn" aria-label="Close pass lookup">✕</button>
+      </form>
+    </div>
+    <div id="lookup-error" class="form-banner error hidden" role="alert"></div>
+    <form id="lookup-form">
+      <div class="field" style="margin-bottom:0.85rem;">
+        <label for="lookup-identifier">Registration ID or Email <span class="req-star" aria-hidden="true">*</span></label>
+        <input type="text" id="lookup-identifier" placeholder="e.g., FEL27-0001 or you@example.com" required autofocus>
+      </div>
+      <div class="field" style="margin-bottom:1.1rem;">
+        <label for="lookup-phone">Registered WhatsApp Number <span class="req-star" aria-hidden="true">*</span></label>
+        <input type="tel" id="lookup-phone" placeholder="10-digit mobile number" inputmode="numeric" required>
+      </div>
+      <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" id="lookup-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="submit" id="lookup-submit-btn" class="btn btn-primary">Retrieve Pass</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Direct UPI QR Payment Modal -->
+  <dialog id="upi-modal" closedby="none" aria-labelledby="upi-modal-title">
+    <div class="dialog-head">
+      <div>
+        <span class="event-tag tag-tech">Zero Fee UPI QR</span>
+        <h1 id="upi-modal-title" class="dialog-title" style="margin-top:0.45rem;">Scan &amp; Pay via UPI QR</h1>
+        <p class="hint" style="margin:0.2rem 0 0;">
+          Amount payable: <strong id="upi-modal-amount" style="color:var(--cyan);">Rs 250</strong> to <strong id="upi-modal-payee">FELECIAN-2K27 ECE</strong>
+        </p>
+      </div>
+      <button type="button" id="upi-close-x-btn" class="dialog-close-btn" aria-label="Close UPI payment dialog">✕</button>
+    </div>
+
+    <div class="upi-panel">
+      <div class="upi-qr-center">
+        <div class="upi-qr-card">
+          <div id="upi-qr-target" aria-label="UPI Payment QR Code"></div>
+          <span class="hint" style="margin:0;font-size:0.78rem;">Scan with any UPI app (GPay / PhonePe / Paytm / BHIM)</span>
+        </div>
+        <div class="upi-qr-actions">
+          <button type="button" id="upi-download-qr-btn" class="btn btn-secondary" style="min-height:40px;padding:0.45rem 0.9rem;font-size:0.86rem;">Download QR Image</button>
+        </div>
+      </div>
+      <div class="upi-id-bar">
+        <div>
+          <span class="hint" style="margin:0;font-size:0.75rem;">UPI ID:</span>
+          <strong id="upi-modal-id" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-main);margin-left:0.3rem;">—</strong>
+        </div>
+        <button type="button" id="upi-copy-btn" class="btn btn-secondary" style="min-height:36px;padding:0.35rem 0.75rem;font-size:0.82rem;">Copy UPI ID</button>
+      </div>
+    </div>
+
+    <div id="upi-error" class="form-banner error hidden" role="alert"></div>
+
+    <form id="upi-utr-form" novalidate>
+      <div class="field" style="margin-bottom:1.1rem;">
+        <label for="upi-utr-input">12-Digit UTR / UPI Reference Number <span class="req-star" aria-hidden="true">*</span></label>
+        <span id="upi-utr-hint" class="hint">After paying via QR, copy the 12-digit UTR / UPI Ref No from your payment receipt and enter it below.</span>
+        <input type="text" id="upi-utr-input" placeholder="e.g., 434812345678" required minlength="10" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" aria-describedby="upi-utr-hint" autofocus>
+      </div>
+
+      <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" id="upi-cancel-btn" class="btn btn-secondary">Edit Details</button>
+        <button type="submit" id="upi-submit-btn" class="btn btn-primary">Submit Payment &amp; Register</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Three.js r128 & QR Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+  <script>
+    // =========================================================================
+    // CONFIGURABLE LAUNCH DETAILS (Edit before event launch — Section 7.2)
+    // =========================================================================
+    const EVENT_DATE = '2027-02-19T09:00:00+05:30';
+    const VENUE = 'ECE Seminar Hall & Auditorium, Annapoorana Engineering College, Salem';
+    const STUDENT_COORDINATORS = [
+      { name: 'Shankar', phone: '+91 90000 00001' },
+      { name: 'Barath Krishna', phone: '+91 90000 00002' },
+      { name: 'Kanika', phone: '+91 90000 00003' },
+      { name: 'Akshaya Priya', phone: '+91 90000 00004' }
+    ];
+    const MEAL_SCHEDULE = [
+      { meal: 'Snacks / Tea', time: 'To be confirmed', menu: 'To be confirmed', location: 'To be confirmed' },
+      { meal: 'Lunch', time: 'To be confirmed', menu: 'To be confirmed', location: 'To be confirmed' }
+    ];
+
+    // =========================================================================
+    // STATE & DOM REFERENCES
+    // =========================================================================
+    let appConfig = {
+      perHead: 250,
+      upiConfigured: false,
+      upiId: '',
+      upiName: 'FELECIAN-2K27 ECE',
+      events: []
+    };
+
+    let pendingRegistrationPayload = null;
+    let lastInitiatedUpi = null;
+    let lastPendingRecord = null;
+
+    const form = document.getElementById('reg-form');
+    const payBtn = document.getElementById('pay-btn');
+    const formBanner = document.getElementById('form-banner');
+    const eventsGrid = document.getElementById('events-grid');
+    const eventsChecklist = document.getElementById('events-checklist');
+    const participantInputsWrap = document.getElementById('participant-inputs');
+    const nameInput = document.getElementById('name');
+    const eventsFieldsetWrap = document.getElementById('events-fieldset-wrap');
+
+    // =========================================================================
+    // POPULATE STATIC LAUNCH CONFIG & COUNTDOWN
+    // =========================================================================
+    function renderLaunchInfo() {
+      document.getElementById('venue-line').textContent = `Venue: ${VENUE}`;
+      document.getElementById('footer-venue').textContent = `Venue: ${VENUE}`;
+
+      const mealBody = document.getElementById('meal-table-body');
+      mealBody.innerHTML = MEAL_SCHEDULE.map((row) => `
+        <tr>
+          <td><strong>${escapeHtml(row.meal)}</strong></td>
+          <td>${escapeHtml(row.time)}</td>
+          <td>${escapeHtml(row.menu)}</td>
+          <td>${escapeHtml(row.location)}</td>
+        </tr>
+      `).join('');
+
+      const coordList = document.getElementById('student-coordinators-list');
+      coordList.innerHTML = STUDENT_COORDINATORS.map((c) => {
+        const digits = String(c.phone || '').replace(/\D/g, '');
+        const telHref = `tel:+${digits}`;
+        const waHref = `https://wa.me/${digits}?text=${encodeURIComponent('Hi, I have a question about FELECIAN-2K27.')}`;
+        return `
+          <li>
+            <strong>${escapeHtml(c.name)}:</strong>
+            <a class="coord-link" href="${telHref}">${escapeHtml(c.phone)}</a>
+            &bull; <a class="coord-link" href="${waHref}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function updateCountdown() {
+      const target = new Date(EVENT_DATE).getTime();
+      const now = Date.now();
+      const diff = target - now;
+
+      if (Number.isNaN(target) || diff <= 0) {
+        document.getElementById('countdown-heading').textContent = 'Symposium Day is Here!';
+        ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach((id) => {
+          document.getElementById(id).textContent = '00';
+        });
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+      document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
+      document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
+    }
+
+    // =========================================================================
+    // EVENTS & FEE CALCULATIONS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getSelectedPersons() {
+      const checked = form.querySelector('input[name="persons"]:checked');
+      return checked ? Number(checked.value) : 1;
+    }
+
+    function getSelectedEvents() {
+      return Array.from(form.querySelectorAll('input[name="selectedEvents"]:checked')).map((el) => el.value);
+    }
+
+    function calculateTotal(persons) {
+      const base = persons * appConfig.perHead;
+      return { base, fee: 0, total: base };
+    }
+
+    function renderFeeMatrix() {
+      const tbody = document.getElementById('fee-table-body');
+      tbody.innerHTML = [1, 2, 3, 4].map((p) => {
+        const { total } = calculateTotal(p);
+        return `<tr><td>${p} ${p === 1 ? 'Person' : 'Persons'}</td><td>Rs ${total}</td><td>${p} ${p === 1 ? 'Token' : 'Tokens'}</td></tr>`;
+      }).join('');
+      document.getElementById('per-head-hint').textContent = String(appConfig.perHead);
+    }
+
+    function updateSummary() {
+      const persons = getSelectedPersons();
+      const { base, fee, total } = calculateTotal(persons);
+      const selectedEvents = getSelectedEvents();
+
+      document.getElementById('sum-persons').textContent = `${persons} ${persons === 1 ? 'person' : 'persons'}`;
+      document.getElementById('sum-base').textContent = `Rs ${base}`;
+      document.getElementById('sum-gateway').textContent = 'Zero (Rs 0)';
+      document.getElementById('sum-tokens').textContent = `${persons} ${persons === 1 ? 'token' : 'tokens'}`;
+      document.getElementById('sum-events-count').textContent = String(selectedEvents.length);
+      document.getElementById('sum-total').textContent = `Rs ${total}`;
+      document.getElementById('btn-amount').textContent = String(total);
+
+      // Sync card selected highlight
+      const selectedSet = new Set(selectedEvents);
+      eventsGrid.querySelectorAll('.event-card').forEach((card) => {
+        const evtName = card.dataset.eventName;
+        const active = selectedSet.has(evtName);
+        card.classList.toggle('is-selected', active);
+        const btn = card.querySelector('.event-toggle-btn');
+        if (btn) {
+          btn.textContent = active ? 'Selected in Form' : 'Select Event';
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+      });
+
+      // Show abstract/drive link input when Paper Presentation or Project Expo is selected
+      const abstractWrap = document.getElementById('abstract-wrap');
+      if (abstractWrap) {
+        const needsAbstract = selectedSet.has('Technical Vision') || selectedSet.has('Innovation Arena');
+        abstractWrap.classList.toggle('hidden', !needsAbstract);
+      }
+
+      if (selectedEvents.length > 0) {
+        eventsFieldsetWrap.classList.remove('has-error');
+      }
+    }
+
+    function renderParticipantInputs() {
+      const persons = getSelectedPersons();
+      const existingValues = Array.from(participantInputsWrap.querySelectorAll('input')).map((inp) => inp.value);
+      participantInputsWrap.innerHTML = '';
+
+      for (let i = 1; i <= persons; i++) {
+        const div = document.createElement('div');
+        div.className = 'field';
+        const val = existingValues[i - 1] || (i === 1 ? nameInput.value : '');
+        const label = document.createElement('label');
+        label.setAttribute('for', `participant-${i}`);
+        label.innerHTML = `Person ${i} Name <span class="req-star" aria-hidden="true">*</span>`;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = `participant-${i}`;
+        input.name = `participant-${i}`;
+        input.required = true;
+        input.minLength = 2;
+        input.value = val;
+        input.dataset.error = `participant-error-${i}`;
+
+        const err = document.createElement('div');
+        err.id = `participant-error-${i}`;
+        err.className = 'error-msg';
+        err.textContent = `Error: Enter name for participant ${i}.`;
+
+        div.append(label, input, err);
+        participantInputsWrap.appendChild(div);
+        attachFieldValidation(input);
+      }
+    }
+
+    function renderEvents(events) {
+      eventsGrid.innerHTML = '';
+      eventsChecklist.innerHTML = '';
+
+      events.forEach((evt) => {
+        // Card in Events Grid
+        const card = document.createElement('article');
+        card.className = 'event-card';
+        card.dataset.eventName = evt.name;
+        const tagClass = evt.category === 'Technical' ? 'tag-tech' : 'tag-nontech';
+
+        card.innerHTML = `
+          <div>
+            <div class="event-top">
+              <span class="event-tag ${tagClass}">${escapeHtml(evt.category)}</span>
+              <span class="event-no">#${String(evt.no).padStart(2, '0')}</span>
+            </div>
+            <h3>${escapeHtml(evt.name)}</h3>
+            <div class="event-type">${escapeHtml(evt.type)}</div>
+            <p class="event-desc">${escapeHtml(evt.description)}</p>
+            <div class="event-meta-line">
+              ${evt.time ? `<span>&#128337; ${escapeHtml(evt.time)}</span>` : ''}
+              ${evt.teamSize ? `<span>&#128101; ${escapeHtml(evt.teamSize)}</span>` : ''}
+            </div>
+          </div>
+          <div class="event-card-actions">
+            <button type="button" class="event-toggle-btn" aria-pressed="false">Select Event</button>
+            <button type="button" class="event-details-btn">Rules</button>
+          </div>
+        `;
+
+        card.querySelector('.event-toggle-btn').addEventListener('click', () => {
+          toggleEventSelection(evt.name);
+        });
+
+        card.querySelector('.event-details-btn').addEventListener('click', () => {
+          openEventModal(evt);
+        });
+
+        attachCardTilt(card);
+        eventsGrid.appendChild(card);
+
+        // Checkbox in Registration Form
+        const label = document.createElement('label');
+        label.className = 'check-tile';
+        label.innerHTML = `
+          <input type="checkbox" name="selectedEvents" value="${escapeHtml(evt.name)}">
+          <span class="check-tile-text">
+            <strong>${escapeHtml(evt.name)}</strong>
+            <span class="check-tile-sub">${escapeHtml(evt.type)} (${escapeHtml(evt.category)})</span>
+          </span>
+        `;
+        label.querySelector('input').addEventListener('change', updateSummary);
+        eventsChecklist.appendChild(label);
+      });
+    }
+
+    // 3D Tilt for Event Cards (respecting reduced motion)
+    function attachCardTilt(card) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const coarsePointer = window.matchMedia('(pointer: coarse)');
+
+      card.addEventListener('mousemove', (e) => {
+        if (reducedMotion.matches || coarsePointer.matches) return;
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        const rotateX = (-y * 10).toFixed(2);
+        const rotateY = (x * 10).toFixed(2);
+        card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    }
+
+    // =========================================================================
+    // ACCESSIBLE VALIDATION (Validate on blur/submit, clear on input)
+    // =========================================================================
+    function syncAriaDescribedBy(input, isInvalid) {
+      const errorId = input.dataset.error;
+      if (!errorId) return;
+      const current = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      const next = current.filter((id) => id !== errorId);
+      if (isInvalid) next.push(errorId);
+      if (next.length > 0) {
+        input.setAttribute('aria-describedby', next.join(' '));
+      } else {
+        input.removeAttribute('aria-describedby');
+      }
+    }
+
+    function validateField(input, forceShow = false) {
+      if (!input || !input.willValidate) return true;
+      const valid = input.checkValidity();
+      if (!valid && (forceShow || input.dataset.touched === 'true')) {
+        input.classList.add('user-invalid-fallback');
+        input.setAttribute('aria-invalid', 'true');
+        syncAriaDescribedBy(input, true);
+      } else if (valid) {
+        input.classList.remove('user-invalid-fallback');
+        input.removeAttribute('aria-invalid');
+        syncAriaDescribedBy(input, false);
+      }
+      return valid;
+    }
+
+    function attachFieldValidation(input) {
+      input.addEventListener('blur', () => {
+        if (input.value !== '' || input.dataset.touched === 'true') {
+          input.dataset.touched = 'true';
+          validateField(input, true);
+        }
+      });
+
+      input.addEventListener('input', () => {
+        if (input.checkValidity()) {
+          input.classList.remove('user-invalid-fallback');
+          input.removeAttribute('aria-invalid');
+          syncAriaDescribedBy(input, false);
+        }
+      });
+    }
+
+    function showBanner(message, type = 'error') {
+      formBanner.textContent = message;
+      formBanner.className = `form-banner ${type}`;
+    }
+
+    function clearBanner() {
+      formBanner.className = 'form-banner hidden';
+      formBanner.textContent = '';
+    }
+
+    // =========================================================================
+    // FORM SUBMISSION & DIRECT UPI CHECKOUT (PHONEPE / PAYTM / QR)
+    // =========================================================================
+    const upiModal = document.getElementById('upi-modal');
+    const upiError = document.getElementById('upi-error');
+
+    function renderPendingView(data, statusMessage = '') {
+      lastPendingRecord = data;
+      document.getElementById('register-form-wrap').classList.add('hidden');
+      document.getElementById('success-view').classList.add('hidden');
+      const pendingView = document.getElementById('pending-view');
+      pendingView.classList.remove('hidden');
+
+      document.getElementById('pending-ref-id').textContent = data.referenceId || 'UPI_PENDING';
+      const appLabel = data.paymentMethod === 'UPI_PHONEPE'
+        ? 'PhonePe'
+        : (data.paymentMethod === 'UPI_PAYTM' ? 'Paytm' : 'UPI QR');
+      document.getElementById('pending-meta').textContent =
+        `${data.name} • Rs ${data.amount} (${data.persons} ${data.persons === 1 ? 'person' : 'persons'}) • Via ${appLabel} • Events: ${(data.selectedEvents || []).join(', ')}`;
+      document.getElementById('pending-utr-line').textContent = `Submitted UTR: ${data.utrNumber || '—'}`;
+
+      const checkBanner = document.getElementById('pending-check-banner');
+      if (statusMessage) {
+        checkBanner.textContent = statusMessage;
+        checkBanner.classList.remove('hidden');
+      } else {
+        checkBanner.classList.add('hidden');
+        checkBanner.textContent = '';
+      }
+
+      pendingView.focus();
+      pendingView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      clearBanner();
+
+      const fields = Array.from(form.querySelectorAll('input[required], select[required]'));
+      let firstInvalid = null;
+
+      for (const field of fields) {
+        field.dataset.touched = 'true';
+        const ok = validateField(field, true);
+        if (!ok && !firstInvalid) {
+          firstInvalid = field;
+        }
+      }
+
+      const selectedEvents = getSelectedEvents();
+      if (selectedEvents.length === 0) {
+        eventsFieldsetWrap.classList.add('has-error');
+        if (!firstInvalid) {
+          firstInvalid = eventsChecklist.querySelector('input[type="checkbox"]');
+        }
+      } else {
+        eventsFieldsetWrap.classList.remove('has-error');
+      }
+
+      if (firstInvalid) {
+        showBanner('Please fix the highlighted errors before proceeding to payment.', 'error');
+        firstInvalid.focus();
+        return;
+      }
+
+      const persons = getSelectedPersons();
+      const participantNames = Array.from(participantInputsWrap.querySelectorAll('input')).map((i) => i.value.trim());
+
+      const payload = {
+        name: nameInput.value.trim(),
+        college: document.getElementById('college').value.trim(),
+        department: document.getElementById('department').value.trim(),
+        year: document.getElementById('year').value,
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        persons,
+        participantNames,
+        selectedEvents,
+        paperOrProjectTitle: document.getElementById('paperOrProjectTitle').value.trim(),
+        abstractOrLink: document.getElementById('abstractOrLink').value.trim()
+      };
+
+      const originalBtnHtml = payBtn.innerHTML;
+      payBtn.disabled = true;
+      payBtn.textContent = 'Preparing UPI payment...';
+
+      try {
+        const res = await fetch('/api/upi/initiate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+          showBanner(data.error || 'Could not start UPI payment. Please check your details.', 'error');
+          payBtn.disabled = false;
+          payBtn.innerHTML = originalBtnHtml;
+          return;
+        }
+
+        pendingRegistrationPayload = payload;
+        lastInitiatedUpi = data;
+        document.getElementById('upi-modal-amount').textContent = `Rs ${data.amount}`;
+        document.getElementById('upi-modal-payee').textContent = data.upiName;
+        document.getElementById('upi-modal-id').textContent = data.upiId;
+        renderQrInto(document.getElementById('upi-qr-target'), data.upiUri, 5);
+
+        upiError.classList.add('hidden');
+        upiError.textContent = '';
+        document.getElementById('upi-utr-input').value = '';
+        document.getElementById('upi-copy-btn').textContent = 'Copy UPI ID';
+
+        payBtn.disabled = false;
+        payBtn.innerHTML = originalBtnHtml;
+        upiModal.showModal();
+      } catch (err) {
+        showBanner('Unable to reach the server. Make sure the backend is running.', 'error');
+        payBtn.disabled = false;
+        payBtn.innerHTML = originalBtnHtml;
+      }
+    }
+
+    let activeModalEventName = '';
+    let lastLoadedPass = null;
+
+    function toggleEventSelection(eventName) {
+      const checkbox = eventsChecklist.querySelector(`input[value="${CSS.escape(eventName)}"]`);
+      if (checkbox) {
+        checkbox.checked = !checkbox.checked;
+        updateSummary();
+      }
+      return checkbox ? checkbox.checked : false;
+    }
+
+    function openEventModal(evt) {
+      const modal = document.getElementById('event-modal');
+      activeModalEventName = evt.name;
+
+      const tag = document.getElementById('event-modal-tag');
+      tag.textContent = evt.category;
+      tag.className = `event-tag ${evt.category === 'Technical' ? 'tag-tech' : 'tag-nontech'}`;
+
+      document.getElementById('event-modal-title').textContent = evt.name;
+      document.getElementById('event-modal-type').textContent = evt.type;
+      document.getElementById('event-modal-desc').textContent = evt.description;
+      document.getElementById('event-modal-time').textContent = evt.time || 'Symposium Day';
+      document.getElementById('event-modal-venue').textContent = evt.venue || 'ECE Block';
+      document.getElementById('event-modal-team').textContent = evt.teamSize || '1–4 members';
+      document.getElementById('event-modal-prize').textContent = evt.prize || 'Prizes & Certificates';
+
+      const rulesEl = document.getElementById('event-modal-rules');
+      const rules = Array.isArray(evt.rules) && evt.rules.length > 0
+        ? evt.rules
+        : ['Bring your college ID card and Registration Pass QR.'];
+      rulesEl.innerHTML = rules.map((r) => `<li>${escapeHtml(r)}</li>`).join('');
+
+      const isSelected = getSelectedEvents().includes(evt.name);
+      const selectBtn = document.getElementById('event-modal-select-btn');
+      selectBtn.textContent = isSelected ? 'Remove from Selection' : 'Select This Event';
+
+      modal.showModal();
+    }
+
+    function renderQrInto(container, value, cellSize = 4) {
+      if (!container) return;
+      container.innerHTML = '';
+      if (typeof window.qrcode !== 'function') {
+        const fallback = document.createElement('span');
+        fallback.className = 'hint';
+        fallback.style.margin = '0';
+        fallback.textContent = value;
+        container.appendChild(fallback);
+        return;
+      }
+      const qr = window.qrcode(0, 'M');
+      qr.addData(String(value));
+      qr.make();
+      container.innerHTML = qr.createSvgTag({ cellSize, margin: 2 });
+    }
+
+    function downloadParticipantCertificate(passData) {
+      const names = (passData.participantNames && passData.participantNames.length)
+        ? passData.participantNames
+        : [passData.name];
+
+      names.forEach((personName, idx) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1400;
+        canvas.height = 990;
+        const ctx = canvas.getContext('2d');
+
+        // Background & double border
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 1400, 990);
+        ctx.strokeStyle = '#0891b2';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(36, 36, 1328, 918);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(58, 58, 1284, 874);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0891b2';
+        ctx.font = '700 26px sans-serif';
+        ctx.fillText('ANNAPOORANA ENGINEERING COLLEGE (AUTONOMOUS), SALEM', 700, 145);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 22px sans-serif';
+        ctx.fillText('DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING', 700, 185);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 58px sans-serif';
+        ctx.fillText('CERTIFICATE OF PARTICIPATION', 700, 290);
+
+        ctx.fillStyle = '#d97706';
+        ctx.font = '700 26px sans-serif';
+        ctx.fillText('FELECIAN-2K27 • NATIONAL LEVEL TECHNICAL SYMPOSIUM', 700, 342);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '400 26px sans-serif';
+        ctx.fillText('This is to certify that', 700, 435);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 46px sans-serif';
+        ctx.fillText(String(personName || '').toUpperCase(), 700, 505);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 26px sans-serif';
+        ctx.fillText(`of ${passData.college} (${passData.department || 'Engineering'})`, 700, 565);
+
+        ctx.fillText('actively participated in FELECIAN-2K27 events:', 700, 625);
+        ctx.fillStyle = '#0891b2';
+        ctx.font = '700 24px sans-serif';
+        ctx.fillText((passData.selectedEvents || []).join(' • ').slice(0, 88), 700, 672);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 20px monospace';
+        ctx.fillText(`Pass ID: ${passData.registrationId}`, 110, 860);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 22px sans-serif';
+        ctx.fillText('Dr. D. Ramesh (HOD / ECE)', 700, 845);
+        ctx.fillText('Dr. A. Anbuchezian (Principal)', 1110, 845);
+
+        const link = document.createElement('a');
+        link.download = `FELECIAN-2K27-Certificate-${passData.registrationId}-${idx + 1}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+
+    function renderSuccessPass(data) {
+      lastLoadedPass = data;
+      document.getElementById('register-form-wrap').classList.add('hidden');
+      document.getElementById('pending-view').classList.add('hidden');
+      const successView = document.getElementById('success-view');
+      successView.classList.remove('hidden');
+
+      document.getElementById('success-reg-id').textContent = data.registrationId;
+      document.getElementById('success-meta').textContent =
+        `${data.name} • ${data.college} • Rs ${data.amount} (${data.persons} ${data.persons === 1 ? 'person' : 'persons'}) • Events: ${(data.selectedEvents || []).join(', ')}`;
+
+      document.getElementById('success-email-note').textContent = data.emailSent
+        ? `Confirmation email and food tokens have been sent to ${data.email}.`
+        : `Pass active for ${data.email}. Print or screenshot these QR codes for gate & food counter access.`;
+
+      const checkinBadge = document.getElementById('success-checkin-badge');
+      const certBtn = document.getElementById('download-cert-btn');
+      if (data.checkedInAt) {
+        checkinBadge.classList.remove('hidden');
+        checkinBadge.textContent = `Checked In • ${new Date(data.checkedInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+        certBtn.disabled = false;
+        certBtn.textContent = 'Download E-Certificate';
+      } else {
+        checkinBadge.classList.add('hidden');
+        certBtn.disabled = true;
+        certBtn.textContent = 'E-Certificate (After Check-In)';
+      }
+
+      renderQrInto(document.getElementById('pass-qr-target'), data.registrationId, 3);
+
+      const waMsg = `I'm attending FELECIAN-2K27 (Dept of ECE, Annapoorana Engineering College, Salem)! Pass ID: ${data.registrationId}. Join here: ${window.location.origin}`;
+      document.getElementById('share-whatsapp-btn').href = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+
+      const tokenList = document.getElementById('success-tokens');
+      tokenList.innerHTML = '';
+      (data.foodTokens || []).forEach((t) => {
+        const li = document.createElement('li');
+        li.className = 'token-item';
+
+        const inner = document.createElement('div');
+        inner.className = 'token-item-inner';
+
+        const info = document.createElement('div');
+        const statusParts = [];
+        if (t.snacksServedAt) statusParts.push('Snacks served');
+        if (t.lunchServedAt) statusParts.push('Lunch served');
+        info.innerHTML = `
+          <span class="token-code">${escapeHtml(t.code)}</span>
+          <span class="hint" style="margin:0.15rem 0 0;">${escapeHtml(t.personName)}</span>
+          ${statusParts.length ? `<span class="hint" style="margin:0.2rem 0 0;color:var(--emerald);font-weight:700;">${escapeHtml(statusParts.join(' • '))}</span>` : ''}
+        `;
+
+        const qrDiv = document.createElement('div');
+        qrDiv.className = 'token-qr';
+        renderQrInto(qrDiv, t.code, 2);
+
+        inner.append(info, qrDiv);
+        li.appendChild(inner);
+        tokenList.appendChild(li);
+      });
+
+      successView.focus();
+      successView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // =========================================================================
+    // THREE.JS (r128) 3D SIGNAL & MICROCHIP HERO SCENE
+    // =========================================================================
+    function initThreeScene() {
+      if (typeof THREE === 'undefined') return;
+      const canvas = document.getElementById('bg-canvas');
+      if (!canvas) return;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.3, 10.5);
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambientLight);
+
+      const cyanLight = new THREE.PointLight(0x22d3ee, 2.2, 30);
+      cyanLight.position.set(5, 4, 6);
+      scene.add(cyanLight);
+
+      const pinkLight = new THREE.PointLight(0xec4899, 1.8, 30);
+      pinkLight.position.set(-5, -4, 4);
+      scene.add(pinkLight);
+
+      // Microchip Group
+      const chipGroup = new THREE.Group();
+      chipGroup.position.set(2.3, 0.2, 0);
+      scene.add(chipGroup);
+
+      // Chip dark package
+      const bodyGeo = new THREE.BoxGeometry(2.6, 2.6, 0.34);
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        metalness: 0.55,
+        roughness: 0.35
+      });
+      const chipBody = new THREE.Mesh(bodyGeo, bodyMat);
+      chipGroup.add(chipBody);
+
+      // Package edge wireframe
+      const bodyEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(bodyGeo),
+        new THREE.LineBasicMaterial({ color: 0x0891b2, transparent: true, opacity: 0.65 })
+      );
+      chipGroup.add(bodyEdges);
+
+      // Cyan wireframe die in center
+      const dieGeo = new THREE.BoxGeometry(1.35, 1.35, 0.42);
+      const dieWire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(dieGeo),
+        new THREE.LineBasicMaterial({ color: 0x06b6d4 })
+      );
+      chipGroup.add(dieWire);
+
+      const coreGeo = new THREE.OctahedronGeometry(0.45, 0);
+      const coreWire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(coreGeo),
+        new THREE.LineBasicMaterial({ color: 0xdb2777 })
+      );
+      coreWire.position.z = 0.05;
+      chipGroup.add(coreWire);
+
+      // Amber pins around all 4 sides
+      const pinGeo = new THREE.BoxGeometry(0.11, 0.36, 0.12);
+      const pinMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        metalness: 0.85,
+        roughness: 0.2,
+        emissive: 0x78350f,
+        emissiveIntensity: 0.35
+      });
+
+      const pinsPerSide = 8;
+      const span = 2.1;
+      for (let i = 0; i < pinsPerSide; i++) {
+        const offset = -span / 2 + (span / (pinsPerSide - 1)) * i;
+
+        const topPin = new THREE.Mesh(pinGeo, pinMat);
+        topPin.position.set(offset, 1.48, 0);
+        chipGroup.add(topPin);
+
+        const bottomPin = new THREE.Mesh(pinGeo, pinMat);
+        bottomPin.position.set(offset, -1.48, 0);
+        chipGroup.add(bottomPin);
+
+        const leftPin = new THREE.Mesh(pinGeo, pinMat);
+        leftPin.rotation.z = Math.PI / 2;
+        leftPin.position.set(-1.48, offset, 0);
+        chipGroup.add(leftPin);
+
+        const rightPin = new THREE.Mesh(pinGeo, pinMat);
+        rightPin.rotation.z = Math.PI / 2;
+        rightPin.position.set(1.48, offset, 0);
+        chipGroup.add(rightPin);
+      }
+
+      // Three orbit rings in cyan, pink, and amber
+      const ringSpecs = [
+        { radius: 2.6, tube: 0.018, color: 0x0891b2, rx: 1.05, ry: 0.35 },
+        { radius: 3.05, tube: 0.016, color: 0xdb2777, rx: -0.75, ry: 0.85 },
+        { radius: 3.45, tube: 0.015, color: 0xd97706, rx: 0.45, ry: -1.1 }
+      ];
+      const orbitRings = ringSpecs.map((spec) => {
+        const ringGeo = new THREE.TorusGeometry(spec.radius, spec.tube, 12, 96);
+        const ringMat = new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0.78 });
+        const mesh = new THREE.Mesh(ringGeo, ringMat);
+        mesh.rotation.set(spec.rx, spec.ry, 0);
+        chipGroup.add(mesh);
+        return mesh;
+      });
+
+      // Twenty-two (22) floating wireframe shapes
+      const shapeGeos = [
+        new THREE.OctahedronGeometry(0.28, 0),
+        new THREE.IcosahedronGeometry(0.26, 0),
+        new THREE.TorusKnotGeometry(0.2, 0.06, 42, 8),
+        new THREE.BoxGeometry(0.36, 0.36, 0.36)
+      ];
+      const shapeColors = [0x0891b2, 0xdb2777, 0xd97706];
+      const floatingShapes = [];
+
+      for (let i = 0; i < 22; i++) {
+        const geo = shapeGeos[i % shapeGeos.length];
+        const color = shapeColors[i % shapeColors.length];
+        const wire = new THREE.LineSegments(
+          new THREE.EdgesGeometry(geo),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.35 })
+        );
+        wire.position.set(
+          (Math.random() - 0.5) * 18,
+          (Math.random() - 0.5) * 11,
+          (Math.random() - 0.5) * 7 - 2.5
+        );
+        wire.userData = {
+          baseY: wire.position.y,
+          speedX: (Math.random() - 0.5) * 0.008,
+          speedY: (Math.random() - 0.5) * 0.01,
+          bobSpeed: 0.6 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2
+        };
+        scene.add(wire);
+        floatingShapes.push(wire);
+      }
+
+      // 700 drifting dust particles
+      const dustCount = 700;
+      const dustPositions = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount; i++) {
+        dustPositions[i * 3] = (Math.random() - 0.5) * 22;
+        dustPositions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+        dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 12 - 2;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+      const dustMat = new THREE.PointsMaterial({
+        color: 0x64748b,
+        size: 0.045,
+        transparent: true,
+        opacity: 0.42
+      });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+
+      function updateChipPositionForViewport() {
+        if (window.innerWidth < 900) {
+          chipGroup.position.set(0, 1.3, -2.2);
+          chipGroup.scale.setScalar(0.76);
+        } else {
+          chipGroup.position.set(2.4, 0.1, 0);
+          chipGroup.scale.setScalar(1);
+        }
+      }
+      updateChipPositionForViewport();
+
+      let mouseX = 0;
+      let mouseY = 0;
+      let scrollProgress = 0;
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let animFrameId = null;
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+      }, { passive: true });
+
+      window.addEventListener('scroll', () => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        scrollProgress = window.scrollY / maxScroll;
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        updateChipPositionForViewport();
+        if (reducedMotionQuery.matches) {
+          renderer.render(scene, camera);
+        }
+      });
+
+      const clock = new THREE.Clock();
+
+      function renderStaticPose() {
+        chipGroup.rotation.set(0.35, -0.45, 0.12);
+        renderer.render(scene, camera);
+      }
+
+      function animate() {
+        if (reducedMotionQuery.matches) {
+          renderStaticPose();
+          animFrameId = null;
+          return;
+        }
+
+        const t = clock.getElapsedTime();
+
+        const targetRotX = 0.25 + mouseY * 0.35 + scrollProgress * 1.4;
+        const targetRotY = -0.35 + mouseX * 0.45 + scrollProgress * Math.PI * 1.8;
+        chipGroup.rotation.x += (targetRotX - chipGroup.rotation.x) * 0.05;
+        chipGroup.rotation.y += (targetRotY - chipGroup.rotation.y) * 0.05;
+        chipGroup.rotation.z = Math.sin(t * 0.4) * 0.08;
+
+        orbitRings[0].rotation.z += 0.004;
+        orbitRings[1].rotation.z -= 0.005;
+        orbitRings[2].rotation.x += 0.003;
+
+        for (const s of floatingShapes) {
+          s.rotation.x += s.userData.speedX;
+          s.rotation.y += s.userData.speedY;
+          s.position.y = s.userData.baseY + Math.sin(t * s.userData.bobSpeed + s.userData.phase) * 0.25;
+        }
+
+        dustPoints.rotation.y = t * 0.02;
+        dustPoints.rotation.x = Math.sin(t * 0.08) * 0.04;
+
+        renderer.render(scene, camera);
+        animFrameId = requestAnimationFrame(animate);
+      }
+
+      reducedMotionQuery.addEventListener('change', () => {
+        if (reducedMotionQuery.matches) {
+          if (animFrameId) cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+          renderStaticPose();
+        } else if (!animFrameId) {
+          animate();
+        }
+      });
+
+      if (reducedMotionQuery.matches) {
+        renderStaticPose();
+      } else {
+        animate();
+      }
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    async function init() {
+      renderLaunchInfo();
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      initThreeScene();
+
+      // Attach blur/input validation to static inputs
+      form.querySelectorAll('input[required], select[required]').forEach(attachFieldValidation);
+
+      // Sync Person 1 name with primary name when user hasn't customized Person 1
+      nameInput.addEventListener('input', () => {
+        const p1 = document.getElementById('participant-1');
+        if (p1 && !p1.dataset.manualEdit) {
+          p1.value = nameInput.value;
+        }
+      });
+
+      participantInputsWrap.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'participant-1') {
+          e.target.dataset.manualEdit = e.target.value !== nameInput.value ? 'true' : '';
+        }
+      });
+
+      form.querySelectorAll('input[name="persons"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+          renderParticipantInputs();
+          updateSummary();
+        });
+      });
+
+      form.addEventListener('submit', handleFormSubmit);
+
+      document.getElementById('print-pass-btn').addEventListener('click', () => window.print());
+      document.getElementById('download-cert-btn').addEventListener('click', () => {
+        if (lastLoadedPass && lastLoadedPass.checkedInAt) {
+          downloadParticipantCertificate(lastLoadedPass);
+        }
+      });
+
+      const eventModal = document.getElementById('event-modal');
+      document.getElementById('event-modal-select-btn').addEventListener('click', () => {
+        if (!activeModalEventName) return;
+        toggleEventSelection(activeModalEventName);
+        eventModal.close();
+      });
+
+      // Mobile navigation drawer (top-right menu button)
+      const mobileDrawer = document.getElementById('mobile-drawer');
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileDrawerClose = document.getElementById('mobile-drawer-close');
+      if (mobileDrawer && mobileMenuBtn && mobileDrawerClose) {
+        const drawerScroller = mobileDrawer.querySelector('.Drawer-scroller');
+        const drawerSheet = mobileDrawer.querySelector('.Drawer-sheet');
+        let isOpeningDrawer = false;
+        let pendingDrawerAction = null;
+
+        if (!CSS.supports('animation-timeline: scroll()')) {
+          drawerScroller.addEventListener('scroll', () => {
+            const width = Math.max(1, drawerSheet.offsetWidth);
+            const ratio = Math.max(0, Math.min(1, drawerScroller.scrollLeft / width));
+            mobileDrawer.style.setProperty('--drawer-backdrop', String(ratio));
+          }, { passive: true });
+        }
+
+        const finishCloseDrawer = () => {
+          if (!mobileDrawer.open || isOpeningDrawer) return;
+          mobileDrawer.close();
+          mobileMenuBtn.setAttribute('aria-expanded', 'false');
+          if (typeof pendingDrawerAction === 'function') {
+            const fn = pendingDrawerAction;
+            pendingDrawerAction = null;
+            fn();
+          }
+        };
+
+        const openDrawer = async () => {
+          if (mobileDrawer.open) return;
+          isOpeningDrawer = true;
+          mobileDrawer.showModal();
+          mobileMenuBtn.setAttribute('aria-expanded', 'true');
+          if (!CSS.supports('scroll-initial-target', 'nearest')) {
+            drawerScroller.scrollTo({ left: 0, behavior: 'instant' });
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          }
+          drawerScroller.scrollTo({ left: drawerSheet.offsetWidth, behavior: 'auto' });
+          setTimeout(() => { isOpeningDrawer = false; }, 350);
+        };
+
+        const closeDrawer = (afterClose = null) => {
+          pendingDrawerAction = afterClose;
+          if (!mobileDrawer.open) return;
+          isOpeningDrawer = false;
+          drawerScroller.scrollTo({ left: 0, behavior: 'auto' });
+          setTimeout(finishCloseDrawer, 360);
+        };
+
+        const visibleThreshold = 1 / Math.max(320, window.innerWidth);
+        const drawerObserver = new IntersectionObserver(
+          (entries) => {
+            const entry = entries.at(-1);
+            if (!entry) return;
+            if (entry.intersectionRatio < visibleThreshold) finishCloseDrawer();
+          },
+          { root: mobileDrawer, threshold: [visibleThreshold, 1] }
+        );
+        drawerObserver.observe(drawerSheet);
+
+        mobileMenuBtn.addEventListener('click', openDrawer);
+        mobileDrawerClose.addEventListener('click', () => closeDrawer());
+        mobileDrawer.addEventListener('click', (e) => {
+          if (!drawerSheet.contains(e.target)) closeDrawer();
+        });
+        mobileDrawer.addEventListener('cancel', (e) => {
+          if (e.cancelable) {
+            e.preventDefault();
+            closeDrawer();
+          }
+        });
+        mobileDrawer.querySelectorAll('[data-drawer-close]').forEach((el) => {
+          el.addEventListener('click', () => closeDrawer());
+        });
+        document.getElementById('mobile-lookup-btn').addEventListener('click', () => {
+          closeDrawer(openLookup);
+        });
+      }
+
+      const lookupModal = document.getElementById('lookup-modal');
+      const lookupError = document.getElementById('lookup-error');
+      const openLookup = () => {
+        lookupError.classList.add('hidden');
+        lookupError.textContent = '';
+        lookupModal.showModal();
+      };
+      document.getElementById('open-lookup-nav').addEventListener('click', openLookup);
+      document.getElementById('open-lookup-hero').addEventListener('click', openLookup);
+      document.getElementById('mobile-bar-lookup').addEventListener('click', openLookup);
+      document.getElementById('lookup-cancel-btn').addEventListener('click', () => lookupModal.close());
+
+      const mobileBottomBar = document.getElementById('mobile-bottom-bar');
+      const registerSectionEl = document.getElementById('register');
+      if (mobileBottomBar && registerSectionEl && 'IntersectionObserver' in window) {
+        const barObserver = new IntersectionObserver(
+          (entries) => {
+            const entry = entries[0];
+            if (!entry) return;
+            mobileBottomBar.classList.toggle('is-hidden', entry.isIntersecting);
+          },
+          { threshold: 0.12 }
+        );
+        barObserver.observe(registerSectionEl);
+      }
+
+      document.getElementById('lookup-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        lookupError.classList.add('hidden');
+        const identifier = document.getElementById('lookup-identifier').value.trim();
+        const phone = document.getElementById('lookup-phone').value.trim();
+        const submitBtn = document.getElementById('lookup-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Searching...';
+
+        try {
+          const res = await fetch('/api/lookup-pass', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier, phone })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            lookupError.textContent = data.error || 'Pass not found.';
+            lookupError.classList.remove('hidden');
+            return;
+          }
+          if (data.pending) {
+            lookupModal.close();
+            renderPendingView(data, data.message || 'Still awaiting coordinator verification.');
+            return;
+          }
+          if (!data.verified) {
+            lookupError.textContent = data.error || 'Pass not found.';
+            lookupError.classList.remove('hidden');
+            return;
+          }
+          lookupModal.close();
+          renderSuccessPass(data);
+        } catch (err) {
+          lookupError.textContent = 'Unable to reach server. Please retry.';
+          lookupError.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Retrieve Pass';
+        }
+      });
+
+      // Fallback light-dismiss for browsers without <dialog closedby="any">
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e, dlg) => {
+          const r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        document.querySelectorAll('dialog[closedby="any"]').forEach((dlg) => {
+          let pressedOutside = false;
+          dlg.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dlg); });
+          dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+        });
+      }
+
+      function resetToRegistrationForm() {
+        form.reset();
+        form.querySelectorAll('[data-touched]').forEach((el) => delete el.dataset.touched);
+        form.querySelectorAll('.user-invalid-fallback').forEach((el) => el.classList.remove('user-invalid-fallback'));
+        clearBanner();
+        renderParticipantInputs();
+        updateSummary();
+        document.getElementById('success-view').classList.add('hidden');
+        document.getElementById('pending-view').classList.add('hidden');
+        document.getElementById('register-form-wrap').classList.remove('hidden');
+        payBtn.disabled = false;
+        payBtn.innerHTML = `Proceed to UPI Payment (Rs <span id="btn-amount">${calculateTotal(getSelectedPersons()).total}</span>)`;
+      }
+
+      document.getElementById('new-reg-btn').addEventListener('click', resetToRegistrationForm);
+      document.getElementById('pending-new-reg-btn').addEventListener('click', resetToRegistrationForm);
+
+      document.getElementById('pending-check-btn').addEventListener('click', async () => {
+        if (!lastPendingRecord) return;
+        const btn = document.getElementById('pending-check-btn');
+        const banner = document.getElementById('pending-check-banner');
+        btn.disabled = true;
+        btn.textContent = 'Checking...';
+        try {
+          const res = await fetch('/api/lookup-pass', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              identifier: lastPendingRecord.email || lastPendingRecord.referenceId,
+              phone: lastPendingRecord.phone
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.verified) {
+            renderSuccessPass(data);
+          } else if (res.ok && data.pending) {
+            banner.textContent = `Checked at ${new Date().toLocaleTimeString('en-IN')}: Still awaiting coordinator approval.`;
+            banner.classList.remove('hidden');
+          } else {
+            banner.textContent = data.error || 'Could not verify status right now.';
+            banner.classList.remove('hidden');
+          }
+        } catch (err) {
+          banner.textContent = 'Network error checking status. Please retry.';
+          banner.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Check Approval Status Now';
+        }
+      });
+
+      // UPI Modal controls
+      document.getElementById('upi-cancel-btn').addEventListener('click', () => upiModal.close());
+      document.getElementById('upi-close-x-btn').addEventListener('click', () => upiModal.close());
+
+      document.getElementById('upi-download-qr-btn').addEventListener('click', () => {
+        const svgEl = document.querySelector('#upi-qr-target svg');
+        if (!svgEl || !lastInitiatedUpi) return;
+        const svgData = new XMLSerializer().serializeToString(svgEl);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 520;
+          canvas.height = 640;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#0891b2';
+          ctx.font = '700 24px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('FELECIAN-2K27 UPI PAYMENT', 260, 56);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 32px sans-serif';
+          ctx.fillText(`Rs ${lastInitiatedUpi.amount}`, 260, 102);
+          ctx.drawImage(img, 80, 130, 360, 360);
+          ctx.fillStyle = '#334155';
+          ctx.font = '600 20px monospace';
+          ctx.fillText(lastInitiatedUpi.upiId, 260, 540);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 17px sans-serif';
+          ctx.fillText('Scan in any UPI app & enter 12-digit UTR', 260, 582);
+          const link = document.createElement('a');
+          link.download = `FELECIAN-2K27-UPI-Rs${lastInitiatedUpi.amount}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        };
+        img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+      });
+
+      document.getElementById('upi-copy-btn').addEventListener('click', async () => {
+        const upiIdText = document.getElementById('upi-modal-id').textContent.trim();
+        const copyBtn = document.getElementById('upi-copy-btn');
+        if (!upiIdText || upiIdText === '—') return;
+        try {
+          await navigator.clipboard.writeText(upiIdText);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => { copyBtn.textContent = 'Copy UPI ID'; }, 2000);
+        } catch (err) {
+          copyBtn.textContent = upiIdText;
+        }
+      });
+
+      document.getElementById('upi-utr-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        upiError.classList.add('hidden');
+        if (!pendingRegistrationPayload) return;
+
+        const utrRaw = document.getElementById('upi-utr-input').value.trim().replace(/[\s\-]/g, '').toUpperCase();
+        if (!/^[A-Z0-9]{10,24}$/.test(utrRaw)) {
+          upiError.textContent = 'Enter a valid 12-digit UTR / UPI Reference Number (10–24 characters, no spaces).';
+          upiError.classList.remove('hidden');
+          document.getElementById('upi-utr-input').focus();
+          return;
+        }
+
+        const submitBtn = document.getElementById('upi-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting UTR...';
+
+        try {
+          const res = await fetch('/api/upi/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...pendingRegistrationPayload,
+              utrNumber: utrRaw,
+              upiApp: 'UPI_QR'
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            upiError.textContent = data.error || 'Could not submit UPI payment details.';
+            upiError.classList.remove('hidden');
+            return;
+          }
+          upiModal.close();
+          if (data.verified) {
+            renderSuccessPass(data);
+          } else {
+            renderPendingView(data);
+          }
+        } catch (err) {
+          upiError.textContent = 'Network error submitting UTR. Please retry.';
+          upiError.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Payment & Register';
+        }
+      });
+
+      try {
+        const res = await fetch('/api/events');
+        if (res.ok) {
+          appConfig = await res.json();
+          renderEvents(appConfig.events || []);
+          renderFeeMatrix();
+        }
+      } catch (err) {
+        showBanner('Unable to load events from server. Please refresh.', 'error');
+      }
+
+      renderParticipantInputs();
+      updateSummary();
+    }
+
+    init();
+  </script>
+</body>
+</html>

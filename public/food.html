@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Counter | FELECIAN-2K27</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f7fc;
+      --card: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --cyan: #0891b2;
+      --amber: #d97706;
+      --emerald: #059669;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Manrope', system-ui, sans-serif;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: min(860px, 100% - 2rem);
+      margin-inline: auto;
+      padding: 1.5rem 0 3rem;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+
+    h1, h2 {
+      font-family: 'Unbounded', system-ui, sans-serif;
+      margin: 0;
+    }
+
+    h1 { font-size: clamp(1.25rem, 3vw, 1.7rem); color: var(--amber); }
+
+    .nav-links {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-links a:hover { color: var(--cyan); border-color: var(--cyan); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.35rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .auth-box {
+      max-width: 460px;
+      margin: 3rem auto;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 0.4rem;
+    }
+
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      min-height: 52px;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(15, 23, 42, 0.22);
+      background: #ffffff;
+      color: var(--text);
+      font: inherit;
+      font-size: max(1.05rem, 1em);
+    }
+
+    #token-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      padding: 0.75rem 1.25rem;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--cyan); color: #ffffff; }
+    .btn-snacks { background: var(--amber); color: #ffffff; }
+    .btn-lunch { background: var(--emerald); color: #ffffff; }
+    .btn-ghost { background: #ffffff; color: var(--text); border-color: var(--border); }
+
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .hidden { display: none !important; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 580px) {
+      .container {
+        width: min(860px, 100% - 1.25rem);
+        padding: 1rem 0 2.5rem;
+      }
+      .topbar {
+        gap: 0.75rem;
+        padding-bottom: 0.9rem;
+        margin-bottom: 1rem;
+      }
+      .brand-logo {
+        width: 36px;
+        height: 36px;
+      }
+      .nav-links {
+        width: 100%;
+        gap: 0.5rem;
+      }
+      .nav-links a, .nav-links button {
+        flex: 1;
+        text-align: center;
+        font-size: 0.84rem;
+        padding: 0.45rem 0.5rem;
+      }
+      .card {
+        padding: 1rem;
+        border-radius: 14px;
+      }
+      .stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+      }
+      .stat-card {
+        padding: 0.7rem 0.4rem;
+      }
+      .stat-label {
+        font-size: 0.66rem;
+      }
+      .stat-val {
+        font-size: 1.2rem;
+      }
+      .token-input-row input {
+        min-width: 0;
+        width: 100%;
+      }
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
+      text-align: center;
+    }
+
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-val { font-family: 'Unbounded', sans-serif; font-size: 1.75rem; margin-top: 0.25rem; }
+
+    .serve-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 520px) {
+      .serve-actions { grid-template-columns: 1fr; }
+    }
+
+    .status-box {
+      padding: 1rem 1.2rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-top: 1.15rem;
+    }
+
+    .status-ok {
+      background: #ecfdf5;
+      border: 2px solid var(--emerald);
+      color: #065f46;
+    }
+
+    .status-fail {
+      background: #fef2f2;
+      border: 2px solid var(--danger);
+      color: #991b1b;
+    }
+
+    .sub-text { font-size: 0.85rem; color: var(--muted); }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 2px;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      flex-shrink: 0;
+    }
+
+    .log-list {
+      list-style: none;
+      margin: 0.75rem 0 0;
+      padding: 0;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      font-size: 0.9rem;
+    }
+
+    .token-input-row {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+
+    .token-input-row input {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .scanner-box {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 14px;
+      border: 1px solid rgba(8, 145, 178, 0.3);
+      background: #f8fafc;
+    }
+
+    .scanner-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .scanner-controls select {
+      width: auto;
+      min-height: 40px;
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+      background: #ffffff;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+
+    .scanner-video {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 12px;
+      background: #0f172a;
+      object-fit: cover;
+      display: block;
+    }
+
+    .team-tokens-panel {
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      border-radius: 12px;
+      background: #ecfeff;
+      border: 1px solid rgba(8, 145, 178, 0.32);
+    }
+
+    .team-tokens-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+    }
+
+    .team-token-chip {
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid rgba(8, 145, 178, 0.35);
+      background: #ffffff;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .team-token-chip:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <img src="/aec-logo.jpg" alt="Annapoorana Engineering College logo" class="brand-logo">
+        <div>
+          <h1>FELECIAN-2K27 &bull; Food Counter</h1>
+          <div class="sub-text">One-time Snacks &amp; Lunch Token Verification</div>
+        </div>
+      </div>
+      <nav class="nav-links" aria-label="Organiser navigation">
+        <a href="/">Participant Portal</a>
+        <a href="/admin.html">Admin Dashboard</a>
+        <button type="button" id="logout-btn" class="btn btn-ghost hidden" style="min-height:40px;padding:0.4rem 0.85rem;">Lock</button>
+      </nav>
+    </header>
+
+    <!-- Admin Key Gate -->
+    <section id="auth-section" class="card auth-box">
+      <h2 style="font-size:1.15rem;margin-bottom:0.5rem;">Enter Admin Key</h2>
+      <p class="sub-text" style="margin-top:0;">Enter the <code>ADMIN_KEY</code> once to unlock the food counter for this session.</p>
+      <div id="auth-error" class="status-box status-fail hidden" role="alert"></div>
+      <form id="auth-form">
+        <label for="admin-key-input">Admin Key</label>
+        <input type="password" id="admin-key-input" required autocomplete="current-password">
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1rem;">Unlock Food Counter</button>
+      </form>
+    </section>
+
+    <!-- Food Counter Console -->
+    <main id="counter-section" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Tokens Issued</div>
+          <div class="stat-val" id="sum-issued" style="color:var(--cyan);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Snacks Served</div>
+          <div class="stat-val" id="sum-snacks" style="color:var(--amber);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Lunch Served</div>
+          <div class="stat-val" id="sum-lunch" style="color:var(--emerald);">0</div>
+        </div>
+      </div>
+
+      <section class="card">
+        <label for="token-input">Food Token Code</label>
+        <div class="sub-text" style="margin-bottom:0.5rem;">Format: <code>FEL27-0001-1</code> (or scan a team pass <code>FEL27-0001</code>). Green = serve food. Red = already served or invalid.</div>
+        <div class="token-input-row">
+          <input type="text" id="token-input" placeholder="FEL27-0001-1" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+          <button type="button" id="toggle-scanner-btn" class="btn btn-primary" style="min-height:48px;">Scan QR with Camera</button>
+        </div>
+
+        <div id="qr-scanner-wrap" class="scanner-box hidden">
+          <div class="scanner-controls">
+            <div>
+              <strong>Camera QR Scanner</strong>
+              <span id="scanner-hint" class="sub-text" style="display:block;">Point camera at participant's Food Token QR or Pass QR.</span>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+              <label for="scan-mode" style="margin:0;font-size:0.82rem;">On scan:</label>
+              <select id="scan-mode">
+                <option value="fill">Fill Code Only</option>
+                <option value="snacks">Auto-Serve Snacks</option>
+                <option value="lunch">Auto-Serve Lunch</option>
+              </select>
+              <button type="button" id="stop-scanner-btn" class="btn btn-ghost" style="min-height:40px;padding:0.35rem 0.75rem;">Stop Camera</button>
+            </div>
+          </div>
+          <video id="scanner-video" class="scanner-video" playsinline muted></video>
+        </div>
+
+        <div id="team-tokens-panel" class="team-tokens-panel hidden"></div>
+
+        <div class="serve-actions">
+          <button type="button" id="serve-snacks-btn" class="btn btn-snacks">Serve Snacks</button>
+          <button type="button" id="serve-lunch-btn" class="btn btn-lunch">Serve Lunch</button>
+        </div>
+
+        <div id="serve-status" class="status-box hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="font-size:1rem;">Recent Counter Checks</h2>
+          <button type="button" id="refresh-summary-btn" class="btn btn-ghost" style="min-height:40px;padding:0.4rem 0.85rem;">Refresh Totals</button>
+        </div>
+        <ul id="recent-log" class="log-list">
+          <li class="log-item" style="color:var(--muted);">No tokens checked in this session yet.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script>
+    const SESSION_KEY = 'felecian_admin_key';
+    let adminKey = sessionStorage.getItem(SESSION_KEY) || '';
+    const recentLogs = [];
+
+    const authSection = document.getElementById('auth-section');
+    const counterSection = document.getElementById('counter-section');
+    const logoutBtn = document.getElementById('logout-btn');
+    const authError = document.getElementById('auth-error');
+    const tokenInput = document.getElementById('token-input');
+    const serveStatus = document.getElementById('serve-status');
+    const snacksBtn = document.getElementById('serve-snacks-btn');
+    const lunchBtn = document.getElementById('serve-lunch-btn');
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function updateSummaryUI(summary) {
+      if (!summary) return;
+      document.getElementById('sum-issued').textContent = String(summary.tokensIssued ?? 0);
+      document.getElementById('sum-snacks').textContent = String(summary.snacksServed ?? 0);
+      document.getElementById('sum-lunch').textContent = String(summary.lunchServed ?? 0);
+    }
+
+    async function loadSummary() {
+      try {
+        const res = await fetch('/api/admin/food-summary', {
+          headers: { 'x-admin-key': adminKey }
+        });
+
+        if (res.status === 401 || res.status === 503) {
+          const data = await res.json().catch(() => ({}));
+          sessionStorage.removeItem(SESSION_KEY);
+          adminKey = '';
+          counterSection.classList.add('hidden');
+          logoutBtn.classList.add('hidden');
+          authSection.classList.remove('hidden');
+          authError.textContent = data.error || 'Invalid admin key.';
+          authError.classList.remove('hidden');
+          return;
+        }
+
+        if (!res.ok) throw new Error('Failed to load food summary.');
+        const summary = await res.json();
+        sessionStorage.setItem(SESSION_KEY, adminKey);
+        authSection.classList.add('hidden');
+        counterSection.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+        updateSummaryUI(summary);
+        tokenInput.focus();
+      } catch (err) {
+        authError.textContent = err.message || 'Unable to connect to server.';
+        authError.classList.remove('hidden');
+      }
+    }
+
+    async function serveMeal(meal) {
+      const tokenCode = tokenInput.value.trim().toUpperCase();
+      if (!tokenCode) {
+        serveStatus.textContent = 'Enter a token code first (e.g., FEL27-0001-1).';
+        serveStatus.className = 'status-box status-fail';
+        tokenInput.focus();
+        return;
+      }
+
+      snacksBtn.disabled = true;
+      lunchBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/admin/serve', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': adminKey
+          },
+          body: JSON.stringify({ tokenCode, meal })
+        });
+        const data = await res.json();
+        if (data.summary) updateSummaryUI(data.summary);
+
+        if (res.ok && data.ok) {
+          serveStatus.textContent = `SERVED: ${data.message}`;
+          serveStatus.className = 'status-box status-ok';
+          addLog(true, tokenCode, meal, data.message);
+          tokenInput.value = '';
+        } else {
+          serveStatus.textContent = `BLOCKED: ${data.message || data.error || 'Cannot serve.'}`;
+          serveStatus.className = 'status-box status-fail';
+          addLog(false, tokenCode, meal, data.message || data.error || 'Blocked');
+        }
+      } catch (err) {
+        serveStatus.textContent = 'Network error while checking token.';
+        serveStatus.className = 'status-box status-fail';
+      } finally {
+        snacksBtn.disabled = false;
+        lunchBtn.disabled = false;
+        tokenInput.focus();
+      }
+    }
+
+    function addLog(ok, code, meal, message) {
+      recentLogs.unshift({
+        ok,
+        code,
+        meal,
+        message,
+        time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      if (recentLogs.length > 10) recentLogs.pop();
+
+      const list = document.getElementById('recent-log');
+      list.innerHTML = recentLogs.map((item) => `
+        <li class="log-item" style="border-color:${item.ok ? 'rgba(16,185,129,0.5)' : 'rgba(239,68,68,0.5)'};">
+          <span>
+            <strong style="color:${item.ok ? '#047857' : '#b91c1c'};">${item.ok ? 'SERVED' : 'BLOCKED'}</strong>
+            &bull; <code>${escapeHtml(item.code)}</code> (${escapeHtml(item.meal)}) &mdash; ${escapeHtml(item.message)}
+          </span>
+          <span class="sub-text">${escapeHtml(item.time)}</span>
+        </li>
+      `).join('');
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      authError.classList.add('hidden');
+      adminKey = document.getElementById('admin-key-input').value.trim();
+      if (!adminKey) {
+        authError.textContent = 'Enter the admin key.';
+        authError.classList.remove('hidden');
+        return;
+      }
+      loadSummary();
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      stopCameraScanner();
+      sessionStorage.removeItem(SESSION_KEY);
+      adminKey = '';
+      document.getElementById('admin-key-input').value = '';
+      counterSection.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
+      authSection.classList.remove('hidden');
+    });
+
+    // =========================================================================
+    // CAMERA QR SCANNER (BarcodeDetector + jsQR fallback) & TEAM TOKEN LOOKUP
+    // =========================================================================
+    let cameraStream = null;
+    let scanRafId = null;
+    let lastScannedCode = '';
+    let lastScannedAt = 0;
+    const scannerWrap = document.getElementById('qr-scanner-wrap');
+    const scannerVideo = document.getElementById('scanner-video');
+    const toggleScannerBtn = document.getElementById('toggle-scanner-btn');
+    const teamTokensPanel = document.getElementById('team-tokens-panel');
+    const scanCanvas = document.createElement('canvas');
+    const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+    const nativeDetector = ('BarcodeDetector' in window)
+      ? new window.BarcodeDetector({ formats: ['qr_code'] })
+      : null;
+
+    function stopCameraScanner() {
+      if (scanRafId) {
+        cancelAnimationFrame(scanRafId);
+        scanRafId = null;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((t) => t.stop());
+        cameraStream = null;
+      }
+      scannerVideo.srcObject = null;
+      scannerWrap.classList.add('hidden');
+      toggleScannerBtn.textContent = 'Scan QR with Camera';
+    }
+
+    async function lookupTeamTokens(regId) {
+      try {
+        const res = await fetch(`/api/admin/lookup-tokens?regId=${encodeURIComponent(regId)}`, {
+          headers: { 'x-admin-key': adminKey }
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          teamTokensPanel.classList.add('hidden');
+          serveStatus.textContent = `BLOCKED: ${data.error || 'Team pass not found.'}`;
+          serveStatus.className = 'status-box status-fail';
+          return;
+        }
+        teamTokensPanel.innerHTML = `
+          <div><strong>${escapeHtml(data.registrationId)}</strong> &bull; ${escapeHtml(data.name)} (${escapeHtml(data.college)})</div>
+          <div class="sub-text">Tap a member token to select it:</div>
+          <div class="team-tokens-grid"></div>
+        `;
+        const grid = teamTokensPanel.querySelector('.team-tokens-grid');
+        (data.foodTokens || []).forEach((tok) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'team-token-chip';
+          const flags = [
+            tok.snacksServedAt ? 'Snacks ✓' : 'Snacks ○',
+            tok.lunchServedAt ? 'Lunch ✓' : 'Lunch ○'
+          ].join(' · ');
+          btn.textContent = `${tok.code} — ${tok.personName} (${flags})`;
+          btn.addEventListener('click', () => {
+            tokenInput.value = tok.code;
+            tokenInput.focus();
+          });
+          grid.appendChild(btn);
+        });
+        teamTokensPanel.classList.remove('hidden');
+      } catch (err) {
+        teamTokensPanel.classList.add('hidden');
+      }
+    }
+
+    async function handleScannedValue(rawValue) {
+      const code = String(rawValue || '').trim().toUpperCase();
+      if (!code) return;
+      const now = Date.now();
+      if (code === lastScannedCode && now - lastScannedAt < 2500) return;
+      lastScannedCode = code;
+      lastScannedAt = now;
+
+      // If team pass ID (FEL27-XXXX) was scanned instead of individual token (FEL27-XXXX-1)
+      if (/^FEL27-\d+$/i.test(code)) {
+        await lookupTeamTokens(code);
+        return;
+      }
+
+      teamTokensPanel.classList.add('hidden');
+      tokenInput.value = code;
+      const mode = document.getElementById('scan-mode').value;
+      if (mode === 'snacks' || mode === 'lunch') {
+        await serveMeal(mode);
+      } else {
+        serveStatus.textContent = `SCANNED: ${code} — Tap Serve Snacks or Serve Lunch.`;
+        serveStatus.className = 'status-box status-ok';
+      }
+    }
+
+    async function scanFrameLoop() {
+      if (!cameraStream || scannerVideo.readyState < 2) {
+        scanRafId = requestAnimationFrame(scanFrameLoop);
+        return;
+      }
+
+      try {
+        if (nativeDetector) {
+          const barcodes = await nativeDetector.detect(scannerVideo);
+          if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+            await handleScannedValue(barcodes[0].rawValue);
+          }
+        } else if (typeof window.jsQR === 'function' && scannerVideo.videoWidth > 0) {
+          scanCanvas.width = scannerVideo.videoWidth;
+          scanCanvas.height = scannerVideo.videoHeight;
+          scanCtx.drawImage(scannerVideo, 0, 0, scanCanvas.width, scanCanvas.height);
+          const imageData = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+          const result = window.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+          if (result && result.data) {
+            await handleScannedValue(result.data);
+          }
+        }
+      } catch (err) {
+        // Ignore transient frame decode errors
+      }
+
+      if (cameraStream) {
+        scanRafId = requestAnimationFrame(scanFrameLoop);
+      }
+    }
+
+    async function startCameraScanner() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        serveStatus.textContent = 'Camera access is not supported in this browser or requires HTTPS / localhost.';
+        serveStatus.className = 'status-box status-fail';
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        scannerVideo.srcObject = cameraStream;
+        await scannerVideo.play();
+        scannerWrap.classList.remove('hidden');
+        toggleScannerBtn.textContent = 'Close QR Scanner';
+        scanRafId = requestAnimationFrame(scanFrameLoop);
+      } catch (err) {
+        serveStatus.textContent = 'Unable to open camera. Allow camera permission or enter the token manually.';
+        serveStatus.className = 'status-box status-fail';
+        stopCameraScanner();
+      }
+    }
+
+    toggleScannerBtn.addEventListener('click', () => {
+      if (cameraStream) {
+        stopCameraScanner();
+      } else {
+        startCameraScanner();
+      }
+    });
+    document.getElementById('stop-scanner-btn').addEventListener('click', stopCameraScanner);
+
+    snacksBtn.addEventListener('click', () => serveMeal('snacks'));
+    lunchBtn.addEventListener('click', () => serveMeal('lunch'));
+    document.getElementById('refresh-summary-btn').addEventListener('click', loadSummary);
+
+    if (adminKey) {
+      loadSummary();
+    }
+  </script>
+</body>
+</html>

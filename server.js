@@ -1,0 +1,1269 @@
+require('dotenv').config();
+
+const express = require('express');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const nodemailer = require('nodemailer');
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
+// ============================================================================
+// SYMPOSIUM CONFIGURATION (Edit before launch if needed)
+// ============================================================================
+const PER_HEAD = 250; // Entry fee per person in INR
+
+const EVENTS = [
+  {
+    no: 1,
+    id: 'technical-vision',
+    name: 'Technical Vision',
+    type: 'Paper Presentation',
+    category: 'Technical',
+    time: '10:30 AM – 12:45 PM',
+    venue: 'ECE Seminar Hall (Block A)',
+    teamSize: '1 to 3 members',
+    prize: 'Winner & Runner Cash Prize + Certificates',
+    description: 'Present papers on AI, IoT, VLSI, 5G/6G, embedded systems and robotics.',
+    rules: [
+      'Maximum 8 minutes for presentation + 2 minutes for Q&A.',
+      'Bring your PPT on a USB drive (and keep an online backup link).',
+      'IEEE two-column format is preferred; max 6 pages.',
+      'Original work and working simulations carry bonus points.'
+    ]
+  },
+  {
+    no: 2,
+    id: 'innovation-arena',
+    name: 'Innovation Arena',
+    type: 'Project Expo',
+    category: 'Technical',
+    time: '10:30 AM – 1:00 PM',
+    venue: 'ECE Innovation & Microprocessor Lab',
+    teamSize: '1 to 4 members',
+    prize: 'Winner & Runner Cash Prize + Certificates',
+    description: 'Exhibit prototypes and working models; explain principle, applications and features.',
+    rules: [
+      'Working hardware or live software prototypes are mandatory.',
+      'Teams must bring their own power extension / laptop if required (230V AC socket provided).',
+      'Judges evaluate innovation, circuit/system design, real-world impact, and demo clarity.',
+      'Display chart or architecture poster is encouraged.'
+    ]
+  },
+  {
+    no: 3,
+    id: 'circuit-clash',
+    name: 'Circuit Clash',
+    type: 'Circuit Debugging',
+    category: 'Technical',
+    time: '11:00 AM – 12:45 PM',
+    venue: 'Analog & Digital Electronics Lab',
+    teamSize: '1 to 2 members',
+    prize: 'Winner & Runner Cash Prize + Certificates',
+    description: 'Find and fix faults in given circuits within the time limit.',
+    rules: [
+      'Round 1: 20-minute written/MCQs on basic analog, digital & op-amp circuits.',
+      'Round 2: Hands-on breadboard debugging and multimeter fault tracing.',
+      'Multimeters and components will be provided at the lab desk.',
+      'Fastest accurate output wins; safety rules must be followed.'
+    ]
+  },
+  {
+    no: 4,
+    id: 'technical-brainwave',
+    name: 'Technical Brainwave',
+    type: 'Technical Quiz',
+    category: 'Technical',
+    time: '11:30 AM – 1:00 PM',
+    venue: 'Communication Systems Lab / Hall B',
+    teamSize: '1 to 2 members',
+    prize: 'Winner & Runner Cash Prize + Certificates',
+    description: 'Rounds on electronics, communication systems and emerging technologies.',
+    rules: [
+      'Prelims: 25 rapid MCQs covering ECE core, IoT, VLSI, AI & tech trends.',
+      'Finals: Buzzer round, visual component identification, and rapid fire.',
+      'Mobile phones and smartwatches are strictly prohibited during rounds.',
+      'Quizmaster decision is final.'
+    ]
+  },
+  {
+    no: 5,
+    id: 'code-the-chip',
+    name: 'Code the Chip',
+    type: 'Embedded Coding',
+    category: 'Technical',
+    time: '2:00 PM – 3:30 PM',
+    venue: 'Embedded Systems Lab',
+    teamSize: '1 to 2 members',
+    prize: 'Winner & Runner Cash Prize + Certificates',
+    description: 'Write Arduino/ESP32 programs for sensor and actuator problems.',
+    rules: [
+      'Boards (Arduino Uno / ESP32), sensors, and Arduino IDE PCs are provided.',
+      'Round 1: Logic & C/Embedded snippet debugging.',
+      'Round 2: Live interfacing task with given sensor/actuator within 45 minutes.',
+      'Clean code and edge-case handling earn extra marks.'
+    ]
+  },
+  {
+    no: 6,
+    id: 'signal-hunt',
+    name: 'Signal Hunt',
+    type: 'Tech Treasure Hunt',
+    category: 'Non-Technical',
+    time: '2:00 PM – 3:30 PM',
+    venue: 'Campus Courtyard & ECE Block',
+    teamSize: '2 to 4 members',
+    prize: 'Exciting Gift / Cash Prize + Certificates',
+    description: 'Solve clues, decode messages and identify components.',
+    rules: [
+      'Teams decode resistor color codes, Morse/binary clues, and logic riddles.',
+      'Stay within the designated campus zone; do not damage clues or lab property.',
+      'First team to reach the final checkpoint with all verified clue stamps wins.'
+    ]
+  },
+  {
+    no: 7,
+    id: 'frequency-fusion',
+    name: 'Frequency Fusion',
+    type: 'Connections / Rapid Fire',
+    category: 'Non-Technical',
+    time: '2:15 PM – 3:30 PM',
+    venue: 'Seminar Hall 2',
+    teamSize: '2 to 3 members',
+    prize: 'Exciting Gift / Cash Prize + Certificates',
+    description: 'Find links between images, words, symbols and technical terms.',
+    rules: [
+      'Visual slides connect tech brands, scientists, movies, and ECE concepts.',
+      '30 seconds per clue set; fastest buzzer/hand-raise gets priority.',
+      'Negative marking applies only in the final tie-breaker round.'
+    ]
+  },
+  {
+    no: 8,
+    id: 'meme-o-tronics',
+    name: 'Meme-O-Tronics',
+    type: 'Meme Creation',
+    category: 'Non-Technical',
+    time: '2:00 PM – 3:15 PM',
+    venue: 'Digital Design Studio / Online Desk',
+    teamSize: '1 to 2 members',
+    prize: 'Exciting Gift / Cash Prize + Certificates',
+    description: 'Create memes on electronics, engineering life and technology.',
+    rules: [
+      'Themes will be announced on the spot (ECE life, AI, exams, lab circuits).',
+      'Content must be original, respectful, and college-appropriate (no offensive content).',
+      'Judged on humor, relatability, creativity, and clarity.'
+    ]
+  }
+];
+
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+const DATA_FILE = process.env.DATA_FILE || path.join(DATA_DIR, 'registrations.json');
+
+// ============================================================================
+// STORAGE HELPERS (Atomic JSON file persistence)
+// ============================================================================
+function loadRegistrations() {
+  try {
+    if (!fs.existsSync(DATA_FILE)) {
+      return [];
+    }
+    const raw = fs.readFileSync(DATA_FILE, 'utf8').trim();
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.error('Failed to read registrations.json:', err);
+    return [];
+  }
+}
+
+function saveRegistrations(records) {
+  fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+  const tmpFile = `${DATA_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(records, null, 2), 'utf8');
+  fs.renameSync(tmpFile, DATA_FILE);
+}
+
+// ============================================================================
+// UPI & EMAIL HELPERS
+// ============================================================================
+function getUpiConfig() {
+  const upiId = String(process.env.UPI_ID || '').trim();
+  const upiName = String(process.env.UPI_NAME || 'FELECIAN-2K27 ECE').trim() || 'FELECIAN-2K27 ECE';
+  const configured = Boolean(upiId) && upiId.includes('@') && !upiId.includes('your-upi-id');
+  return { configured, upiId: configured ? upiId : '', upiName };
+}
+
+function buildUpiUri(upiId, upiName, amount, txnNote) {
+  const params = [
+    ['pa', upiId],
+    ['pn', upiName],
+    ['am', String(amount)],
+    ['cu', 'INR'],
+    ['tn', txnNote]
+  ]
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&');
+
+  return `upi://pay?${params}`;
+}
+
+function normalizeUtr(rawUtr) {
+  return String(rawUtr || '')
+    .trim()
+    .replace(/[\s\-]/g, '')
+    .toUpperCase();
+}
+
+function hasValidEmailConfig() {
+  const user = process.env.GMAIL_USER || '';
+  const pass = process.env.GMAIL_APP_PASSWORD || '';
+  return (
+    Boolean(user) &&
+    Boolean(pass) &&
+    !user.includes('your-symposium-email') &&
+    !pass.includes('your-gmail-app-password')
+  );
+}
+
+async function sendConfirmationEmail(registration) {
+  if (!hasValidEmailConfig()) {
+    console.log(
+      `[Email skipped - SMTP not configured] Registration ${registration.registrationId} (${registration.email}) tokens: ${registration.foodTokens.map((t) => t.code).join(', ')}`
+    );
+    return false;
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.GMAIL_USER,
+        pass: process.env.GMAIL_APP_PASSWORD
+      }
+    });
+
+    const tokenLines = registration.foodTokens
+      .map((t) => `  - ${t.code} (${t.personName})`)
+      .join('\n');
+
+    const tokenHtml = registration.foodTokens
+      .map(
+        (t) =>
+          `<li style="margin:6px 0;"><strong style="font-family:monospace;font-size:15px;color:#0f172a;">${escapeHtml(t.code)}</strong> &mdash; ${escapeHtml(t.personName)}</li>`
+      )
+      .join('');
+
+    const paymentLabel = registration.paymentMethod === 'SPOT_CASH'
+      ? 'On-Spot Cash'
+      : (registration.paymentMethod === 'SPOT_UPI' ? 'On-Spot UPI' : 'UPI QR');
+
+    const greetingLine = `Dear ${registration.name}, welcome to FELECIAN-2K27! Congratulations — your registration and payment (${paymentLabel}) have been confirmed by the Department of ECE, Annapoorana Engineering College, Salem.`;
+
+    const textBody = [
+      `FELECIAN-2K27 Registration Confirmed — Welcome!`,
+      `Department of ECE, Annapoorana Engineering College, Salem`,
+      ``,
+      greetingLine,
+      ``,
+      `Registration ID: ${registration.registrationId}`,
+      `Primary Participant: ${registration.name}`,
+      `College: ${registration.college}`,
+      `Department / Year: ${registration.department} / ${registration.year}`,
+      `Persons: ${registration.persons}`,
+      `Payment Mode: ${paymentLabel}`,
+      `Amount Paid: Rs ${registration.amount}`,
+      registration.utrNumber ? `UPI UTR / Ref No: ${registration.utrNumber}` : '',
+      `Events: ${registration.selectedEvents.join(', ')}`,
+      registration.paperOrProjectTitle ? `Paper / Project Title: ${registration.paperOrProjectTitle}` : '',
+      ``,
+      `Your Food Tokens (valid for snacks and lunch once per token):`,
+      tokenLines,
+      ``,
+      `Reporting Desk: ECE Block Ground Floor from 8:45 AM on Symposium Day.`,
+      `Please show this email or your Pass QR (also downloadable anytime via "Find My Pass" on the website) at the registration desk and food counter.`,
+      ``,
+      `We look forward to seeing you at FELECIAN-2K27!`
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const htmlBody = `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#0a1024;color:#e2e8f0;padding:24px;border-radius:12px;border:1px solid #1e293b;">
+        <h1 style="margin:0 0 6px;color:#22d3ee;font-size:22px;">Welcome to FELECIAN-2K27!</h1>
+        <p style="margin:0 0 14px;color:#94a3b8;font-size:13px;">Department of Electronics and Communication Engineering, Annapoorana Engineering College, Salem</p>
+        <p style="margin:0 0 18px;color:#e2e8f0;font-size:14px;line-height:1.55;">
+          Dear <strong>${escapeHtml(registration.name)}</strong>,<br>
+          Congratulations! Your registration and payment have been verified and confirmed. We are excited to welcome you to our National Level Technical Symposium.
+        </p>
+        <div style="background:#111a38;padding:16px;border-radius:8px;border:1px solid #22d3ee44;margin-bottom:16px;">
+          <p style="margin:0 0 6px;font-size:13px;color:#94a3b8;">Your Official Registration ID</p>
+          <p style="margin:0;font-size:24px;font-weight:bold;color:#fbbf24;font-family:monospace;">${escapeHtml(registration.registrationId)}</p>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:16px;">
+          <tr><td style="padding:6px 0;color:#94a3b8;">Name</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.name)}</td></tr>
+          <tr><td style="padding:6px 0;color:#94a3b8;">College</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.college)}</td></tr>
+          <tr><td style="padding:6px 0;color:#94a3b8;">Dept &amp; Year</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.department)} &bull; ${escapeHtml(registration.year)}</td></tr>
+          <tr><td style="padding:6px 0;color:#94a3b8;">Events</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.selectedEvents.join(', '))}</td></tr>
+          ${registration.paperOrProjectTitle ? `<tr><td style="padding:6px 0;color:#94a3b8;">Title</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(registration.paperOrProjectTitle)}</td></tr>` : ''}
+          ${registration.utrNumber ? `<tr><td style="padding:6px 0;color:#94a3b8;">UPI UTR / Ref</td><td style="padding:6px 0;color:#f8fafc;font-family:monospace;">${escapeHtml(registration.utrNumber)}</td></tr>` : ''}
+          <tr><td style="padding:6px 0;color:#94a3b8;">Payment Mode</td><td style="padding:6px 0;color:#f8fafc;">${escapeHtml(paymentLabel)}</td></tr>
+          <tr><td style="padding:6px 0;color:#94a3b8;">Amount Paid</td><td style="padding:6px 0;color:#22d3ee;font-weight:bold;">Rs ${registration.amount} (${registration.persons} ${registration.persons === 1 ? 'person' : 'persons'})</td></tr>
+        </table>
+        <div style="background:#f8fafc;color:#0f172a;padding:16px;border-radius:8px;">
+          <p style="margin:0 0 8px;font-weight:bold;font-size:15px;">Food Tokens (Snacks &amp; Lunch)</p>
+          <ul style="margin:0;padding-left:20px;">${tokenHtml}</ul>
+        </div>
+        <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;line-height:1.5;">
+          Reporting Desk: ECE Block Ground Floor from 8:45 AM. Show your Registration ID at the registration desk and your Food Token codes at the food counter. You can also download your QR pass anytime using <strong>Find My Pass</strong> on the portal.
+        </p>
+      </div>
+    `;
+
+    await transporter.sendMail({
+      from: `"FELECIAN-2K27 ECE" <${process.env.GMAIL_USER}>`,
+      to: registration.email,
+      subject: `Welcome to FELECIAN-2K27! Registration Confirmed (${registration.registrationId})`,
+      text: textBody,
+      html: htmlBody
+    });
+
+    return true;
+  } catch (err) {
+    console.error('Failed to send confirmation email:', err.message);
+    return false;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// ============================================================================
+// BUSINESS LOGIC HELPERS
+// ============================================================================
+function calculateAmount(persons) {
+  return persons * PER_HEAD;
+}
+
+function normalizePhone(rawPhone) {
+  let digits = String(rawPhone || '').replace(/[\s\-()]/g, '');
+  if (digits.startsWith('+91') && digits.length === 13) {
+    digits = digits.slice(3);
+  } else if (digits.startsWith('91') && digits.length === 12) {
+    digits = digits.slice(2);
+  } else if (digits.startsWith('0') && digits.length === 11) {
+    digits = digits.slice(1);
+  }
+  return digits;
+}
+
+function validateOrderPayload(body) {
+  const errors = [];
+  const name = String(body.name || '').trim();
+  const college = String(body.college || '').trim();
+  const department = String(body.department || '').trim();
+  const year = String(body.year || '').trim();
+  const email = String(body.email || '').trim().toLowerCase();
+  const phone = normalizePhone(body.phone);
+  const persons = Number(body.persons);
+  const paperOrProjectTitle = String(body.paperOrProjectTitle || '').trim();
+  const abstractOrLink = String(body.abstractOrLink || '').trim().slice(0, 600);
+
+  if (!name || name.length < 2) errors.push('Participant name is required.');
+  if (!college || college.length < 2) errors.push('College name is required.');
+  if (!department) errors.push('Department is required.');
+  if (!year) errors.push('Year of study is required.');
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email || !emailRegex.test(email)) {
+    errors.push('Enter a valid email address.');
+  }
+
+  const phoneRegex = /^[6-9]\d{9}$/;
+  if (!phone || !phoneRegex.test(phone)) {
+    errors.push('Enter a valid 10-digit Indian mobile number.');
+  }
+
+  if (!Number.isInteger(persons) || persons < 1 || persons > 4) {
+    errors.push('Number of persons must be between 1 and 4.');
+  }
+
+  const validEventNames = new Set(EVENTS.map((e) => e.name));
+  const rawEvents = Array.isArray(body.selectedEvents) ? body.selectedEvents : [];
+  const selectedEvents = [...new Set(rawEvents.map((e) => String(e).trim()).filter((e) => validEventNames.has(e)))];
+  if (selectedEvents.length === 0) {
+    errors.push('Select at least one event.');
+  }
+
+  let participantNames = [];
+  if (Array.isArray(body.participantNames)) {
+    participantNames = body.participantNames.map((n) => String(n || '').trim()).filter(Boolean);
+  }
+  if (Number.isInteger(persons) && persons >= 1 && persons <= 4) {
+    if (persons === 1 && participantNames.length === 0 && name) {
+      participantNames = [name];
+    }
+    if (participantNames.length !== persons) {
+      errors.push(`Enter names for all ${persons} participant(s).`);
+    }
+  }
+
+  if (errors.length > 0) {
+    return { valid: false, errors };
+  }
+
+  return {
+    valid: true,
+    data: {
+      name,
+      college,
+      department,
+      year,
+      email,
+      phone,
+      persons,
+      participantNames,
+      selectedEvents,
+      paperOrProjectTitle,
+      abstractOrLink
+    }
+  };
+}
+
+function safeTimingEqual(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length !== bufB.length || bufA.length === 0) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function generateRegistrationIdentity(records, record) {
+  let maxNumber = 0;
+  for (const r of records) {
+    if (r.status !== 'PAID' || !r.registrationId) continue;
+    const match = /^FEL27-(\d+)$/i.exec(String(r.registrationId));
+    if (match) {
+      maxNumber = Math.max(maxNumber, Number(match[1]));
+    }
+  }
+  const nextNumber = maxNumber + 1;
+  const registrationId = `FEL27-${String(nextNumber).padStart(4, '0')}`;
+
+  const foodTokens = Array.from({ length: record.persons }, (_, idx) => ({
+    code: `${registrationId}-${idx + 1}`,
+    personNumber: idx + 1,
+    personName: record.participantNames[idx] || `${record.name} #${idx + 1}`,
+    snacksServedAt: null,
+    lunchServedAt: null
+  }));
+
+  return { registrationId, foodTokens };
+}
+
+function finalizeRegistrationPaid(orderId, paymentId) {
+  const records = loadRegistrations();
+  const index = records.findIndex((r) => r.orderId === orderId);
+  if (index === -1) {
+    return { found: false, newlyPaid: false, record: null };
+  }
+
+  const record = records[index];
+  if (record.status === 'PAID') {
+    return { found: true, newlyPaid: false, record };
+  }
+
+  const { registrationId, foodTokens } = generateRegistrationIdentity(records, record);
+
+  record.status = 'PAID';
+  record.paymentMethod = record.paymentMethod || 'UPI_QR';
+  record.paymentId = paymentId;
+  record.registrationId = registrationId;
+  record.foodTokens = foodTokens;
+  record.paidAt = new Date().toISOString();
+  if (record.checkedInAt === undefined) {
+    record.checkedInAt = null;
+  }
+
+  records[index] = record;
+  saveRegistrations(records);
+
+  return { found: true, newlyPaid: true, record };
+}
+
+function computeFoodSummary(records) {
+  const paid = records.filter((r) => r.status === 'PAID');
+  let tokensIssued = 0;
+  let snacksServed = 0;
+  let lunchServed = 0;
+
+  for (const reg of paid) {
+    const tokens = Array.isArray(reg.foodTokens) ? reg.foodTokens : [];
+    tokensIssued += tokens.length;
+    for (const token of tokens) {
+      if (token.snacksServedAt) snacksServed += 1;
+      if (token.lunchServedAt) lunchServed += 1;
+    }
+  }
+
+  return { tokensIssued, snacksServed, lunchServed };
+}
+
+// ============================================================================
+// ADMIN AUTH MIDDLEWARE
+// ============================================================================
+function requireAdminKey(req, res, next) {
+  const configuredKey = process.env.ADMIN_KEY || '';
+  if (!configuredKey || configuredKey.includes('change-this')) {
+    return res.status(503).json({
+      error: 'ADMIN_KEY is not configured properly on the server (.env).'
+    });
+  }
+
+  const providedKey = req.headers['x-admin-key'] || req.query.key || '';
+  if (!safeTimingEqual(providedKey, configuredKey)) {
+    return res.status(401).json({ error: 'Invalid or missing admin key.' });
+  }
+
+  next();
+}
+
+// ============================================================================
+// STANDARD MIDDLEWARE & STATIC FILES
+// ============================================================================
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// ============================================================================
+// PUBLIC API ROUTES
+// ============================================================================
+app.get('/health', (req, res) => {
+  res.json({ ok: true });
+});
+
+app.get('/api/events', (req, res) => {
+  const upi = getUpiConfig();
+  res.json({
+    perHead: PER_HEAD,
+    upiConfigured: upi.configured,
+    upiId: upi.upiId,
+    upiName: upi.upiName,
+    events: EVENTS
+  });
+});
+
+app.post('/api/upi/initiate', (req, res) => {
+  const validation = validateOrderPayload(req.body || {});
+  if (!validation.valid) {
+    return res.status(400).json({ error: validation.errors[0], errors: validation.errors });
+  }
+
+  const data = validation.data;
+  const records = loadRegistrations();
+
+  const existingPaid = records.find(
+    (r) => r.status === 'PAID' && (r.email === data.email || r.phone === data.phone)
+  );
+  if (existingPaid) {
+    return res.status(409).json({
+      error: 'A confirmed registration already exists with this email or WhatsApp number. Use "Find My Pass" to view it.'
+    });
+  }
+
+  const existingPending = records.find(
+    (r) => r.status === 'PENDING_UPI' && (r.email === data.email || r.phone === data.phone)
+  );
+  if (existingPending) {
+    return res.status(409).json({
+      error: `A UPI payment (Ref: ${existingPending.orderId}, UTR: ${existingPending.utrNumber || existingPending.paymentId}) is already pending verification for this email or WhatsApp number.`
+    });
+  }
+
+  const upi = getUpiConfig();
+  if (!upi.configured) {
+    return res.status(503).json({
+      error: 'Organizer UPI ID is not configured in .env yet. Please set UPI_ID (e.g. yourname@ybl) and restart the server.'
+    });
+  }
+
+  const amount = calculateAmount(data.persons);
+  const txnNote = `FELECIAN27 ${data.phone.slice(-4)}`;
+  const upiUri = buildUpiUri(upi.upiId, upi.upiName, amount, txnNote);
+
+  return res.json({
+    ok: true,
+    amount,
+    upiId: upi.upiId,
+    upiName: upi.upiName,
+    txnNote,
+    upiUri
+  });
+});
+
+app.post('/api/upi/submit', async (req, res) => {
+  const validation = validateOrderPayload(req.body || {});
+  if (!validation.valid) {
+    return res.status(400).json({ error: validation.errors[0], errors: validation.errors });
+  }
+
+  const upi = getUpiConfig();
+  if (!upi.configured) {
+    return res.status(503).json({
+      error: 'Organizer UPI ID is not configured on the server.'
+    });
+  }
+
+  const utrNumber = normalizeUtr(req.body && req.body.utrNumber);
+  if (!/^[A-Z0-9]{10,24}$/.test(utrNumber)) {
+    return res.status(400).json({
+      error: 'Enter a valid 12-digit UPI UTR / Transaction Reference ID (10–24 alphanumeric characters, no spaces).'
+    });
+  }
+
+  const data = validation.data;
+  const records = loadRegistrations();
+
+  const existingPaid = records.find(
+    (r) => r.status === 'PAID' && (r.email === data.email || r.phone === data.phone)
+  );
+  if (existingPaid) {
+    return res.status(409).json({
+      error: 'A confirmed registration already exists with this email or WhatsApp number.'
+    });
+  }
+
+  const existingPending = records.find(
+    (r) => r.status === 'PENDING_UPI' && (r.email === data.email || r.phone === data.phone)
+  );
+  if (existingPending) {
+    return res.status(409).json({
+      error: `Your payment (UTR: ${existingPending.utrNumber || existingPending.paymentId}) is already submitted and awaiting verification.`
+    });
+  }
+
+  const duplicateUtr = records.find(
+    (r) =>
+      (r.status === 'PAID' || r.status === 'PENDING_UPI') &&
+      normalizeUtr(r.utrNumber || r.paymentId) === utrNumber
+  );
+  if (duplicateUtr) {
+    return res.status(409).json({
+      error: 'This UTR / Transaction Reference ID has already been used for another registration.'
+    });
+  }
+
+  const paymentMethod = 'UPI_QR';
+  const amount = calculateAmount(data.persons);
+  const now = new Date().toISOString();
+  const orderId = `UPI_${Date.now()}_${Math.floor(100 + Math.random() * 900)}`;
+
+  const newRecord = {
+    orderId,
+    status: 'PAID',
+    amount,
+    name: data.name,
+    college: data.college,
+    department: data.department,
+    year: data.year,
+    email: data.email,
+    phone: data.phone,
+    selectedEvents: data.selectedEvents,
+    persons: data.persons,
+    participantNames: data.participantNames,
+    paperOrProjectTitle: data.paperOrProjectTitle,
+    abstractOrLink: data.abstractOrLink,
+    paymentMethod,
+    paymentId: utrNumber,
+    utrNumber,
+    registrationId: null,
+    foodTokens: [],
+    checkedInAt: null,
+    createdAt: now,
+    paidAt: now
+  };
+
+  const { registrationId, foodTokens } = generateRegistrationIdentity(records, newRecord);
+  newRecord.registrationId = registrationId;
+  newRecord.foodTokens = foodTokens;
+
+  records.push(newRecord);
+  saveRegistrations(records);
+
+  const emailSent = await sendConfirmationEmail(newRecord);
+
+  return res.status(201).json({
+    ok: true,
+    verified: true,
+    status: 'PAID',
+    referenceId: orderId,
+    utrNumber,
+    paymentMethod,
+    registrationId: newRecord.registrationId,
+    name: newRecord.name,
+    college: newRecord.college,
+    department: newRecord.department,
+    year: newRecord.year,
+    email: newRecord.email,
+    phone: newRecord.phone,
+    persons: newRecord.persons,
+    participantNames: newRecord.participantNames,
+    amount: newRecord.amount,
+    selectedEvents: newRecord.selectedEvents,
+    paperOrProjectTitle: newRecord.paperOrProjectTitle,
+    abstractOrLink: newRecord.abstractOrLink || '',
+    foodTokens: newRecord.foodTokens,
+    checkedInAt: newRecord.checkedInAt || null,
+    emailSent
+  });
+});
+
+app.post('/api/lookup-pass', (req, res) => {
+  const rawQuery = String((req.body && req.body.identifier) || '').trim();
+  const phone = normalizePhone(req.body && req.body.phone);
+
+  if (!rawQuery || !/^[6-9]\d{9}$/.test(phone)) {
+    return res.status(400).json({
+      error: 'Enter your Registration ID, Reference ID, or Email along with your registered 10-digit WhatsApp number.'
+    });
+  }
+
+  const queryUpper = rawQuery.toUpperCase();
+  const queryLower = rawQuery.toLowerCase();
+  const records = loadRegistrations();
+
+  const match = records.find(
+    (r) =>
+      r.status === 'PAID' &&
+      r.phone === phone &&
+      (String(r.registrationId || '').toUpperCase() === queryUpper ||
+        String(r.orderId || '').toUpperCase() === queryUpper ||
+        String(r.email || '').toLowerCase() === queryLower)
+  );
+
+  if (match) {
+    return res.json({
+      verified: true,
+      registrationId: match.registrationId,
+      name: match.name,
+      college: match.college,
+      department: match.department,
+      year: match.year,
+      email: match.email,
+      phone: match.phone,
+      persons: match.persons,
+      participantNames: match.participantNames,
+      amount: match.amount,
+      selectedEvents: match.selectedEvents,
+      paperOrProjectTitle: match.paperOrProjectTitle,
+      abstractOrLink: match.abstractOrLink || '',
+      foodTokens: match.foodTokens,
+      checkedInAt: match.checkedInAt || null,
+      paidAt: match.paidAt,
+      emailSent: false
+    });
+  }
+
+  const pendingMatch = records.find(
+    (r) =>
+      r.status === 'PENDING_UPI' &&
+      r.phone === phone &&
+      (String(r.orderId || '').toUpperCase() === queryUpper ||
+        String(r.utrNumber || '').toUpperCase() === queryUpper ||
+        String(r.email || '').toLowerCase() === queryLower)
+  );
+
+  if (pendingMatch) {
+    return res.json({
+      verified: false,
+      pending: true,
+      referenceId: pendingMatch.orderId,
+      utrNumber: pendingMatch.utrNumber || pendingMatch.paymentId,
+      paymentMethod: pendingMatch.paymentMethod,
+      amount: pendingMatch.amount,
+      name: pendingMatch.name,
+      email: pendingMatch.email,
+      phone: pendingMatch.phone,
+      persons: pendingMatch.persons,
+      selectedEvents: pendingMatch.selectedEvents,
+      message: 'Your UPI payment is still pending coordinator verification. Please check back in a few minutes.'
+    });
+  }
+
+  const rejectedMatch = records.find(
+    (r) =>
+      r.status === 'REJECTED' &&
+      r.phone === phone &&
+      (String(r.orderId || '').toUpperCase() === queryUpper ||
+        String(r.email || '').toLowerCase() === queryLower)
+  );
+
+  if (rejectedMatch) {
+    return res.status(404).json({
+      error: `Previous UPI submission (${rejectedMatch.utrNumber || rejectedMatch.orderId}) could not be verified: ${rejectedMatch.rejectionReason || 'UTR mismatch'}. You can submit a new registration or contact the coordinators.`
+    });
+  }
+
+  return res.status(404).json({
+    error: 'No confirmed or pending registration matched that ID/Email and WhatsApp number.'
+  });
+});
+
+// ============================================================================
+// ADMIN & FOOD COUNTER API ROUTES
+// ============================================================================
+app.get('/api/admin/registrations', requireAdminKey, (req, res) => {
+  const records = loadRegistrations();
+  const paid = records
+    .filter((r) => r.status === 'PAID')
+    .sort((a, b) => new Date(b.paidAt || b.createdAt) - new Date(a.paidAt || a.createdAt));
+
+  const pendingRegistrations = records
+    .filter((r) => r.status === 'PENDING_UPI')
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  const eventCounts = {};
+  for (const evt of EVENTS) {
+    eventCounts[evt.name] = 0;
+  }
+
+  let totalParticipants = 0;
+  let totalRevenue = 0;
+  let checkedInCount = 0;
+
+  for (const reg of paid) {
+    totalParticipants += Number(reg.persons || 1);
+    totalRevenue += Number(reg.amount || 0);
+    if (reg.checkedInAt) checkedInCount += 1;
+    for (const evtName of reg.selectedEvents || []) {
+      if (Object.prototype.hasOwnProperty.call(eventCounts, evtName)) {
+        eventCounts[evtName] += 1;
+      } else {
+        eventCounts[evtName] = 1;
+      }
+    }
+  }
+
+  res.json({
+    emailConfigured: hasValidEmailConfig(),
+    paidCount: paid.length,
+    pendingCount: pendingRegistrations.length,
+    totalParticipants,
+    totalRevenue,
+    checkedInCount,
+    eventCounts,
+    pendingRegistrations,
+    registrations: paid
+  });
+});
+
+app.post('/api/admin/approve-upi', requireAdminKey, async (req, res) => {
+  const orderId = String((req.body && req.body.orderId) || '').trim();
+  if (!orderId) {
+    return res.status(400).json({ ok: false, error: 'Order / Reference ID is required.' });
+  }
+
+  const records = loadRegistrations();
+  const target = records.find((r) => r.orderId === orderId);
+  if (!target) {
+    return res.status(404).json({ ok: false, error: 'Pending UPI registration not found.' });
+  }
+
+  if (target.status === 'PAID') {
+    return res.json({ ok: true, emailSent: false, registration: target });
+  }
+
+  if (target.status !== 'PENDING_UPI') {
+    return res.status(409).json({ ok: false, error: `Cannot approve registration in status "${target.status}".` });
+  }
+
+  const conflict = records.find(
+    (r) =>
+      r.orderId !== orderId &&
+      r.status === 'PAID' &&
+      (r.email === target.email || r.phone === target.phone)
+  );
+  if (conflict) {
+    return res.status(409).json({
+      ok: false,
+      error: `Another confirmed registration (${conflict.registrationId}) already exists for this email or phone.`
+    });
+  }
+
+  const result = finalizeRegistrationPaid(orderId, target.utrNumber || target.paymentId || orderId);
+  if (!result.found || !result.record) {
+    return res.status(404).json({ ok: false, error: 'Failed to finalize registration.' });
+  }
+
+  let emailSent = false;
+  if (result.newlyPaid) {
+    emailSent = await sendConfirmationEmail(result.record);
+  }
+
+  return res.json({
+    ok: true,
+    emailConfigured: hasValidEmailConfig(),
+    emailSent,
+    registration: result.record
+  });
+});
+
+app.post('/api/admin/resend-email', requireAdminKey, async (req, res) => {
+  const regId = String((req.body && req.body.registrationId) || '').trim().toUpperCase();
+  if (!regId) {
+    return res.status(400).json({ ok: false, error: 'Registration ID is required.' });
+  }
+  if (!hasValidEmailConfig()) {
+    return res.status(503).json({
+      ok: false,
+      error: 'Gmail SMTP is not configured in .env yet (set GMAIL_USER and GMAIL_APP_PASSWORD).'
+    });
+  }
+
+  const records = loadRegistrations();
+  const reg = records.find(
+    (r) => r.status === 'PAID' && String(r.registrationId || '').toUpperCase() === regId
+  );
+  if (!reg) {
+    return res.status(404).json({ ok: false, error: `Paid registration "${regId}" not found.` });
+  }
+
+  const emailSent = await sendConfirmationEmail(reg);
+  if (!emailSent) {
+    return res.status(502).json({
+      ok: false,
+      error: 'Failed to send email via Gmail SMTP. Check GMAIL_USER, GMAIL_APP_PASSWORD, and server logs.'
+    });
+  }
+
+  return res.json({ ok: true, emailSent: true, email: reg.email, registrationId: reg.registrationId });
+});
+
+app.post('/api/admin/reject-upi', requireAdminKey, (req, res) => {
+  const orderId = String((req.body && req.body.orderId) || '').trim();
+  const reason = String((req.body && req.body.reason) || '').trim().slice(0, 200);
+  if (!orderId) {
+    return res.status(400).json({ ok: false, error: 'Order / Reference ID is required.' });
+  }
+
+  const records = loadRegistrations();
+  const index = records.findIndex((r) => r.orderId === orderId);
+  if (index === -1) {
+    return res.status(404).json({ ok: false, error: 'Registration not found.' });
+  }
+
+  const record = records[index];
+  if (record.status === 'PAID') {
+    return res.status(409).json({ ok: false, error: 'Cannot reject an already approved registration.' });
+  }
+
+  record.status = 'REJECTED';
+  record.rejectedAt = new Date().toISOString();
+  record.rejectionReason = reason || 'UTR could not be verified';
+  records[index] = record;
+  saveRegistrations(records);
+
+  return res.json({ ok: true, registration: record });
+});
+
+app.post('/api/admin/revoke-pass', requireAdminKey, (req, res) => {
+  const regId = String((req.body && req.body.registrationId) || '').trim().toUpperCase();
+  const reason = String((req.body && req.body.reason) || '').trim().slice(0, 200);
+  if (!regId) {
+    return res.status(400).json({ ok: false, error: 'Registration ID is required.' });
+  }
+
+  const records = loadRegistrations();
+  const index = records.findIndex(
+    (r) => r.status === 'PAID' && String(r.registrationId || '').toUpperCase() === regId
+  );
+  if (index === -1) {
+    return res.status(404).json({ ok: false, error: `Registration "${regId}" not found.` });
+  }
+
+  const record = records[index];
+  record.status = 'REJECTED';
+  record.rejectedAt = new Date().toISOString();
+  record.rejectionReason = reason || 'Revoked by admin (UTR verification failed)';
+  records[index] = record;
+  saveRegistrations(records);
+
+  return res.json({ ok: true, registrationId: regId });
+});
+
+app.post('/api/admin/spot-register', requireAdminKey, async (req, res) => {
+  const validation = validateOrderPayload(req.body || {});
+  if (!validation.valid) {
+    return res.status(400).json({ error: validation.errors[0], errors: validation.errors });
+  }
+
+  const paymentMethodRaw = String((req.body && req.body.paymentMethod) || 'SPOT_CASH').trim().toUpperCase();
+  const paymentMethod = paymentMethodRaw === 'SPOT_UPI' ? 'SPOT_UPI' : 'SPOT_CASH';
+  const checkInNow = Boolean(req.body && req.body.checkInNow);
+  const data = validation.data;
+  const records = loadRegistrations();
+
+  const duplicate = records.find(
+    (r) =>
+      r.status === 'PAID' &&
+      (r.email === data.email || r.phone === data.phone)
+  );
+  if (duplicate) {
+    return res.status(409).json({
+      error: `Already registered (${duplicate.registrationId}) with this email or phone.`
+    });
+  }
+
+  const now = new Date().toISOString();
+  const amount = data.persons * PER_HEAD;
+  const draftRecord = {
+    orderId: `SPOT_ORD_${Date.now()}`,
+    status: 'PAID',
+    paymentMethod,
+    amount,
+    name: data.name,
+    college: data.college,
+    department: data.department,
+    year: data.year,
+    email: data.email,
+    phone: data.phone,
+    selectedEvents: data.selectedEvents,
+    persons: data.persons,
+    participantNames: data.participantNames,
+    paperOrProjectTitle: data.paperOrProjectTitle,
+    abstractOrLink: data.abstractOrLink,
+    paymentId: `${paymentMethod}_${Date.now()}`,
+    registrationId: null,
+    foodTokens: [],
+    checkedInAt: checkInNow ? now : null,
+    createdAt: now,
+    paidAt: now
+  };
+
+  const { registrationId, foodTokens } = generateRegistrationIdentity(records, draftRecord);
+  draftRecord.registrationId = registrationId;
+  draftRecord.foodTokens = foodTokens;
+
+  records.push(draftRecord);
+  saveRegistrations(records);
+
+  const emailSent = await sendConfirmationEmail(draftRecord);
+  return res.status(201).json({
+    ok: true,
+    emailSent,
+    registration: draftRecord
+  });
+});
+
+app.post('/api/admin/checkin', requireAdminKey, (req, res) => {
+  const regId = String((req.body && req.body.registrationId) || '').trim().toUpperCase();
+  const action = String((req.body && req.body.action) || 'toggle').trim().toLowerCase();
+
+  if (!regId) {
+    return res.status(400).json({ ok: false, error: 'Registration ID is required.' });
+  }
+
+  const records = loadRegistrations();
+  const index = records.findIndex(
+    (r) => r.status === 'PAID' && String(r.registrationId || '').toUpperCase() === regId
+  );
+
+  if (index === -1) {
+    return res.status(404).json({ ok: false, error: `Registration "${regId}" not found.` });
+  }
+
+  const record = records[index];
+  if (action === 'checkin') {
+    if (!record.checkedInAt) record.checkedInAt = new Date().toISOString();
+  } else if (action === 'undo') {
+    record.checkedInAt = null;
+  } else {
+    record.checkedInAt = record.checkedInAt ? null : new Date().toISOString();
+  }
+
+  records[index] = record;
+  saveRegistrations(records);
+
+  const checkedInCount = records.filter((r) => r.status === 'PAID' && r.checkedInAt).length;
+  return res.json({
+    ok: true,
+    checkedInCount,
+    registration: record
+  });
+});
+
+app.get('/api/admin/lookup-tokens', requireAdminKey, (req, res) => {
+  const regId = String(req.query.regId || '').trim().toUpperCase();
+  if (!regId) {
+    return res.status(400).json({ ok: false, error: 'Registration ID is required.' });
+  }
+  const records = loadRegistrations();
+  const reg = records.find(
+    (r) => r.status === 'PAID' && String(r.registrationId || '').toUpperCase() === regId
+  );
+  if (!reg) {
+    return res.status(404).json({ ok: false, error: `No paid registration found for "${regId}".` });
+  }
+  return res.json({
+    ok: true,
+    registrationId: reg.registrationId,
+    name: reg.name,
+    college: reg.college,
+    foodTokens: reg.foodTokens || []
+  });
+});
+
+app.get('/api/admin/export.csv', requireAdminKey, (req, res) => {
+  const records = loadRegistrations();
+  const paid = records
+    .filter((r) => r.status === 'PAID')
+    .sort((a, b) => (a.registrationId || '').localeCompare(b.registrationId || ''));
+
+  const headers = [
+    'Registration ID',
+    'Name',
+    'College',
+    'Department',
+    'Year',
+    'Email',
+    'Phone',
+    'Persons',
+    'Participant Names',
+    'Selected Events',
+    'Paper or Project Title',
+    'Abstract / Drive Link',
+    'Payment Method',
+    'Amount (INR)',
+    'Food Tokens',
+    'Checked In At',
+    'Order ID',
+    'Payment ID',
+    'Created At',
+    'Paid At'
+  ];
+
+  const csvCell = (val) => {
+    const str = String(val == null ? '' : val);
+    return `"${str.replace(/"/g, '""')}"`;
+  };
+
+  const rows = paid.map((r) =>
+    [
+      r.registrationId,
+      r.name,
+      r.college,
+      r.department,
+      r.year,
+      r.email,
+      r.phone,
+      r.persons,
+      (r.participantNames || []).join('; '),
+      (r.selectedEvents || []).join('; '),
+      r.paperOrProjectTitle || '',
+      r.abstractOrLink || '',
+      r.paymentMethod || 'UPI_QR',
+      r.amount,
+      (r.foodTokens || []).map((t) => t.code).join('; '),
+      r.checkedInAt || '',
+      r.orderId,
+      r.paymentId,
+      r.createdAt,
+      r.paidAt || ''
+    ]
+      .map(csvCell)
+      .join(',')
+  );
+
+  // Prefix UTF-8 BOM so Microsoft Excel renders UTF-8 cleanly
+  const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="felecian-2k27-registrations.csv"');
+  res.send(csvContent);
+});
+
+app.get('/api/admin/food-summary', requireAdminKey, (req, res) => {
+  const records = loadRegistrations();
+  const summary = computeFoodSummary(records);
+  res.json(summary);
+});
+
+app.post('/api/admin/serve', requireAdminKey, (req, res) => {
+  const rawCode = String((req.body && req.body.tokenCode) || '').trim().toUpperCase();
+  const meal = String((req.body && req.body.meal) || '').trim().toLowerCase();
+
+  if (!rawCode) {
+    return res.status(400).json({ ok: false, message: 'Enter a food token code.' });
+  }
+  if (meal !== 'snacks' && meal !== 'lunch') {
+    return res.status(400).json({ ok: false, message: 'Meal must be either "snacks" or "lunch".' });
+  }
+
+  const records = loadRegistrations();
+  let matchedReg = null;
+  let matchedToken = null;
+
+  for (const reg of records) {
+    if (reg.status !== 'PAID' || !Array.isArray(reg.foodTokens)) continue;
+    const tok = reg.foodTokens.find((t) => String(t.code).toUpperCase() === rawCode);
+    if (tok) {
+      matchedReg = reg;
+      matchedToken = tok;
+      break;
+    }
+  }
+
+  if (!matchedToken || !matchedReg) {
+    return res.status(404).json({
+      ok: false,
+      message: `Invalid token "${rawCode}". Do not serve.`,
+      summary: computeFoodSummary(records)
+    });
+  }
+
+  const field = meal === 'snacks' ? 'snacksServedAt' : 'lunchServedAt';
+  const mealLabel = meal === 'snacks' ? 'Snacks' : 'Lunch';
+
+  if (matchedToken[field]) {
+    const servedTime = new Date(matchedToken[field]).toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    return res.status(409).json({
+      ok: false,
+      message: `${mealLabel} already served for ${matchedToken.code} (${matchedToken.personName}) at ${servedTime}. Do not serve again.`,
+      token: matchedToken,
+      registrationId: matchedReg.registrationId,
+      summary: computeFoodSummary(records)
+    });
+  }
+
+  const now = new Date().toISOString();
+  matchedToken[field] = now;
+  saveRegistrations(records);
+
+  return res.json({
+    ok: true,
+    message: `${mealLabel} served to ${matchedToken.personName} (${matchedToken.code}).`,
+    token: matchedToken,
+    registrationId: matchedReg.registrationId,
+    meal,
+    servedAt: now,
+    summary: computeFoodSummary(records)
+  });
+});
+
+// ============================================================================
+// START SERVER
+// ============================================================================
+app.listen(PORT, () => {
+  console.log(`FELECIAN-2K27 portal running on http://localhost:${PORT}`);
+  console.log(`Admin dashboard: http://localhost:${PORT}/admin.html`);
+  console.log(`Food counter:    http://localhost:${PORT}/food.html`);
+});
