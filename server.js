@@ -314,19 +314,23 @@ async function sendConfirmationEmail(registration) {
         cid
       });
       foodQrBlocks.push(`
-        <td style="padding:8px;vertical-align:top;width:50%;">
-          <div style="border:1px dashed #cbd5e1;border-radius:12px;padding:10px;text-align:center;background:#f8fafc;">
-            <img src="cid:${cid}" width="96" height="96" alt="Food Token ${escapeHtml(tok.code)}" style="display:block;margin:0 auto 6px;">
-            <div style="font-family:monospace;font-size:13px;font-weight:bold;color:#0f172a;">${escapeHtml(tok.code)}</div>
-            <div style="font-size:11px;color:#475569;margin-top:2px;">${escapeHtml(tok.personName)}</div>
-          </div>
-        </td>
+        <tr>
+          <td style="padding:6px 0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">
+              <tr>
+                <td style="padding:10px 12px;vertical-align:middle;">
+                  <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">Food Token ${i + 1} (Snacks &amp; Lunch)</div>
+                  <div style="font-family:monospace;font-size:15px;font-weight:bold;color:#0891b2;margin-top:2px;">${escapeHtml(tok.code)}</div>
+                  <div style="font-size:12px;color:#334155;font-weight:600;margin-top:2px;">${escapeHtml(tok.personName)}</div>
+                </td>
+                <td width="86" style="padding:8px 10px;text-align:right;vertical-align:middle;">
+                  <img src="cid:${cid}" width="72" height="72" alt="Food Token ${escapeHtml(tok.code)}" style="display:inline-block;border:1px solid #e2e8f0;border-radius:8px;background:#ffffff;padding:3px;">
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
       `);
-    }
-
-    const foodRowsHtml = [];
-    for (let i = 0; i < foodQrBlocks.length; i += 2) {
-      foodRowsHtml.push(`<tr>${foodQrBlocks[i]}${foodQrBlocks[i + 1] || '<td style="width:50%;"></td>'}</tr>`);
     }
 
     const textBody = [
@@ -372,39 +376,39 @@ async function sendConfirmationEmail(registration) {
         <td style="padding:0;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
             <tr>
-              <td width="14" style="width:14px;height:28px;background:#4f46e5;border-radius:0 14px 14px 0;font-size:0;line-height:0;">&nbsp;</td>
+              <td width="13" style="width:13px;height:26px;background:#eef2f7;border-radius:0 13px 13px 0;border-top:1px solid #cbd5e1;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:0;line-height:0;">&nbsp;</td>
               <td style="padding:0 8px;"><div style="border-top:2px dashed #cbd5e1;height:1px;line-height:1px;font-size:0;">&nbsp;</div></td>
-              <td width="14" style="width:14px;height:28px;background:#4f46e5;border-radius:14px 0 0 14px;font-size:0;line-height:0;">&nbsp;</td>
+              <td width="13" style="width:13px;height:26px;background:#eef2f7;border-radius:13px 0 0 13px;border-top:1px solid #cbd5e1;border-left:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:0;line-height:0;">&nbsp;</td>
             </tr>
           </table>
         </td>
       </tr>`;
 
     const htmlBody = `
-      <div style="margin:0;padding:28px 12px;background:#4f46e5;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:22px;overflow:hidden;">
+      <div style="margin:0;padding:28px 12px;background:#eef2f7;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:440px;margin:0 auto;background:#ffffff;border:1px solid #dbe4f0;border-radius:22px;overflow:hidden;">
           <!-- Top College & Symposium Header -->
           <tr>
-            <td style="padding:22px 24px 14px;text-align:center;">
-              ${hasLogo ? `<img src="cid:aeclogo" width="54" height="54" alt="AEC Logo" style="display:block;margin:0 auto 8px;border-radius:10px;">` : ''}
-              <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#4f46e5;text-transform:uppercase;">Department of ECE &bull; Annapoorana Engineering College</div>
-              <div style="font-size:22px;font-weight:800;color:#0f172a;margin:4px 0 2px;letter-spacing:0.02em;">FELECIAN-2K27</div>
-              <div style="font-size:12px;color:#475569;">National Level Technical Symposium &bull; Salem</div>
+            <td style="padding:24px 22px 14px;text-align:center;background:#ffffff;">
+              ${hasLogo ? `<img src="cid:aeclogo" width="54" height="54" alt="AEC Logo" style="display:block;margin:0 auto 8px;border-radius:10px;border:1px solid #e2e8f0;padding:2px;">` : ''}
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#0891b2;text-transform:uppercase;">Department of ECE &bull; Annapoorana Engineering College</div>
+              <div style="font-size:22px;font-weight:800;color:#0f172a;margin:4px 0 4px;letter-spacing:0.02em;">FELECIAN-2K27</div>
+              <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Confirmed Pass</div>
             </td>
           </tr>
 
           <!-- Event Details Row -->
           <tr>
-            <td style="padding:6px 24px 14px;">
+            <td style="padding:6px 22px 16px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td width="64" style="vertical-align:top;padding-right:12px;">
-                    <div style="width:60px;height:60px;border:1px solid #e2e8f0;border-radius:10px;text-align:center;line-height:60px;background:#f8fafc;">
-                      ${hasLogo ? `<img src="cid:aeclogo" width="48" height="48" alt="FELECIAN" style="vertical-align:middle;border-radius:6px;">` : '<span style="font-weight:800;color:#4f46e5;">ECE</span>'}
+                  <td width="62" style="vertical-align:top;padding-right:12px;">
+                    <div style="width:56px;height:56px;border:1px solid #e2e8f0;border-radius:12px;text-align:center;line-height:56px;background:#f8fafc;">
+                      ${hasLogo ? `<img src="cid:aeclogo" width="44" height="44" alt="FELECIAN" style="vertical-align:middle;border-radius:6px;">` : '<span style="font-weight:800;color:#0891b2;">ECE</span>'}
                     </div>
                   </td>
                   <td style="vertical-align:top;">
-                    <div style="font-size:16px;font-weight:700;color:#0f172a;line-height:1.25;">FELECIAN-2K27 Pass Confirmed</div>
+                    <div style="font-size:15px;font-weight:700;color:#0f172a;line-height:1.3;">FELECIAN-2K27 National Technical Symposium</div>
                     <div style="font-size:12px;color:#475569;margin-top:6px;">&#128197; Fri Feb 19, 2027 &bull; 9:00 AM – 4:30 PM</div>
                     <div style="font-size:12px;color:#475569;margin-top:3px;">&#128205; ECE Block &amp; Auditorium, AEC Salem</div>
                   </td>
@@ -417,18 +421,18 @@ async function sendConfirmationEmail(registration) {
 
           <!-- Category / Price / Guests Strip -->
           <tr>
-            <td style="padding:10px 24px;">
+            <td style="padding:12px 22px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td style="width:52%;padding-right:10px;vertical-align:top;">
+                  <td style="width:50%;padding-right:10px;vertical-align:top;">
                     <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Category</div>
-                    <div style="font-size:14px;font-weight:800;color:#0f172a;text-transform:uppercase;">SYMPOSIUM PASS</div>
+                    <div style="font-size:13px;font-weight:800;color:#0f172a;text-transform:uppercase;">SYMPOSIUM PASS</div>
                   </td>
-                  <td style="width:24%;padding:0 10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
+                  <td style="width:25%;padding:0 10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
                     <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Price</div>
                     <div style="font-size:13px;font-weight:700;color:#0f172a;">Rs ${PER_HEAD}</div>
                   </td>
-                  <td style="width:24%;padding-left:10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
+                  <td style="width:25%;padding-left:10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
                     <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Guest</div>
                     <div style="font-size:13px;font-weight:700;color:#0f172a;">${registration.persons}</div>
                   </td>
@@ -441,7 +445,7 @@ async function sendConfirmationEmail(registration) {
 
           <!-- Booking ID & Amount -->
           <tr>
-            <td style="padding:10px 24px;">
+            <td style="padding:12px 22px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td style="vertical-align:top;">
@@ -450,7 +454,7 @@ async function sendConfirmationEmail(registration) {
                   </td>
                   <td style="text-align:right;vertical-align:top;">
                     <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Amount (${escapeHtml(paymentLabel)})</div>
-                    <div style="font-size:18px;font-weight:800;color:#0f172a;">Rs ${registration.amount}</div>
+                    <div style="font-size:18px;font-weight:800;color:#0891b2;">Rs ${registration.amount}</div>
                   </td>
                 </tr>
               </table>
@@ -461,32 +465,36 @@ async function sendConfirmationEmail(registration) {
 
           <!-- Centered QR Code & Participant Identity -->
           <tr>
-            <td style="padding:14px 24px 10px;text-align:center;">
+            <td style="padding:16px 22px 12px;text-align:center;">
               <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:10px;">1 of ${registration.persons} &bull; Gate Entry Pass</div>
-              <img src="cid:passqr" width="210" height="210" alt="Pass QR ${escapeHtml(registration.registrationId)}" style="display:block;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;padding:6px;background:#ffffff;">
+              <img src="cid:passqr" width="210" height="210" alt="Pass QR ${escapeHtml(registration.registrationId)}" style="display:block;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;padding:8px;background:#ffffff;">
               <div style="font-size:20px;font-weight:800;color:#0f172a;text-transform:uppercase;margin-top:12px;letter-spacing:0.03em;">${escapeHtml(registration.name)}</div>
             </td>
           </tr>
 
           <!-- Participant Metadata -->
           <tr>
-            <td style="padding:6px 24px 14px;font-size:13px;color:#475569;line-height:1.6;">
-              <div><strong>Phone:</strong> +91 ${escapeHtml(registration.phone)}</div>
-              <div><strong>College:</strong> ${escapeHtml(registration.college)}</div>
-              <div><strong>Department &amp; Year:</strong> ${escapeHtml(registration.department)} &bull; ${escapeHtml(registration.year)}</div>
-              <div><strong>Events:</strong> ${escapeHtml(registration.selectedEvents.join(', '))}</div>
-              ${registration.paperOrProjectTitle ? `<div><strong>Title:</strong> ${escapeHtml(registration.paperOrProjectTitle)}</div>` : ''}
-              ${registration.utrNumber ? `<div><strong>UPI UTR / Ref:</strong> <span style="font-family:monospace;">${escapeHtml(registration.utrNumber)}</span></div>` : ''}
-              <div><strong>State / City:</strong> Tamil Nadu &bull; Salem</div>
+            <td style="padding:4px 22px 14px;">
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:#475569;line-height:1.65;">
+                <div><strong>Phone:</strong> +91 ${escapeHtml(registration.phone)}</div>
+                <div><strong>College:</strong> ${escapeHtml(registration.college)}</div>
+                <div><strong>Department &amp; Year:</strong> ${escapeHtml(registration.department)} &bull; ${escapeHtml(registration.year)}</div>
+                <div><strong>Events:</strong> ${escapeHtml(registration.selectedEvents.join(', '))}</div>
+                ${registration.paperOrProjectTitle ? `<div><strong>Title:</strong> ${escapeHtml(registration.paperOrProjectTitle)}</div>` : ''}
+                ${registration.utrNumber ? `<div><strong>UPI UTR / Ref:</strong> <span style="font-family:monospace;">${escapeHtml(registration.utrNumber)}</span></div>` : ''}
+                <div><strong>State / City:</strong> Tamil Nadu &bull; Salem</div>
+              </div>
             </td>
           </tr>
 
-          <!-- Food Tokens QR Grid -->
+          ${perforatedDivider}
+
+          <!-- Food Tokens Stacked Long List -->
           <tr>
-            <td style="padding:4px 18px 10px;">
-              <div style="font-size:12px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:6px;">Food Tokens (Snacks &amp; Lunch)</div>
+            <td style="padding:10px 22px 12px;">
+              <div style="font-size:12px;font-weight:700;color:#0891b2;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:8px;">Food Tokens (Snacks &amp; Lunch)</div>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                ${foodRowsHtml.join('')}
+                ${foodQrBlocks.join('')}
               </table>
             </td>
           </tr>
@@ -495,9 +503,9 @@ async function sendConfirmationEmail(registration) {
 
           <!-- Exclusive Footer -->
           <tr>
-            <td style="padding:12px 24px 22px;text-align:center;">
-              <div style="font-size:12px;color:#64748b;margin-bottom:8px;">This ticket is exclusively for you. Show this pass at ECE Block Ground Floor from 8:45 AM.</div>
-              <div style="font-size:12px;font-weight:700;color:#4f46e5;">Welcome to FELECIAN-2K27!</div>
+            <td style="padding:12px 22px 24px;text-align:center;">
+              <div style="font-size:12px;color:#64748b;margin-bottom:6px;">This ticket is exclusively for you. Show this pass at ECE Block Ground Floor from 8:45 AM.</div>
+              <div style="font-size:12px;font-weight:700;color:#0891b2;">Welcome to FELECIAN-2K27!</div>
             </td>
           </tr>
         </table>
