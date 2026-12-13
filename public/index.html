@@ -1970,6 +1970,7 @@
 
             <div style="display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;">
               <button type="button" class="btn btn-primary" id="print-pass-btn">Print / Save Pass</button>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp hidden" id="join-whatsapp-group-btn">Join FELECIAN WhatsApp Group</a>
               <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" id="share-whatsapp-btn">Share on WhatsApp</a>
               <button type="button" class="btn btn-secondary" id="download-cert-btn" disabled title="Available after venue check-in">E-Certificate (After Check-In)</button>
               <button type="button" class="btn btn-secondary" id="new-reg-btn">Register Another Team</button>
@@ -2985,6 +2986,16 @@
 
       const waMsg = `I'm attending FELECIAN-2K27 (Dept of ECE, Annapoorana Engineering College, Salem)! Pass ID: ${data.registrationId}. Join here: ${window.location.origin}`;
       document.getElementById('share-whatsapp-btn').href = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+
+      const joinGroupBtn = document.getElementById('join-whatsapp-group-btn');
+      if (joinGroupBtn) {
+        if (appConfig.whatsappGroupLink) {
+          joinGroupBtn.href = appConfig.whatsappGroupLink;
+          joinGroupBtn.classList.remove('hidden');
+        } else {
+          joinGroupBtn.classList.add('hidden');
+        }
+      }
 
       const tokenList = document.getElementById('success-tokens');
       tokenList.innerHTML = '';

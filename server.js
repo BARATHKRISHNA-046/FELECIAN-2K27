@@ -217,6 +217,18 @@ function normalizeUtr(rawUtr) {
     .toUpperCase();
 }
 
+function getWhatsAppGroupLink() {
+  const raw = String(process.env.WHATSAPP_GROUP_LINK || '').trim();
+  if (
+    !raw ||
+    !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+/i.test(raw) ||
+    raw.includes('your-group-invite-code')
+  ) {
+    return '';
+  }
+  return raw;
+}
+
 function hasValidEmailConfig() {
   const user = process.env.GMAIL_USER || '';
   const pass = process.env.GMAIL_APP_PASSWORD || '';
@@ -262,6 +274,8 @@ async function sendConfirmationEmail(registration) {
 
     const greetingLine = `Dear ${registration.name}, welcome to FELECIAN-2K27! Congratulations — your registration and payment (${paymentLabel}) have been confirmed by the Department of ECE, Annapoorana Engineering College, Salem.`;
 
+    const whatsappGroupLink = getWhatsAppGroupLink();
+
     const textBody = [
       `FELECIAN-2K27 Registration Confirmed — Welcome!`,
       `Department of ECE, Annapoorana Engineering College, Salem`,
@@ -281,6 +295,7 @@ async function sendConfirmationEmail(registration) {
       ``,
       `Your Food Tokens (valid for snacks and lunch once per token):`,
       tokenLines,
+      whatsappGroupLink ? `\nJoin FELECIAN-2K27 Official WhatsApp Group for event updates & schedules:\n${whatsappGroupLink}` : '',
       ``,
       `Reporting Desk: ECE Block Ground Floor from 8:45 AM on Symposium Day.`,
       `Please show this email or your Pass QR (also downloadable anytime via "Find My Pass" on the website) at the registration desk and food counter.`,
@@ -289,6 +304,14 @@ async function sendConfirmationEmail(registration) {
     ]
       .filter(Boolean)
       .join('\n');
+
+    const whatsappHtmlBlock = whatsappGroupLink
+      ? `
+        <div style="background:#ecfdf5;border:1px solid #34d399;border-radius:8px;padding:14px 16px;margin-top:16px;text-align:center;">
+          <p style="margin:0 0 10px;color:#065f46;font-size:14px;font-weight:bold;">Join the Official FELECIAN-2K27 WhatsApp Group for event announcements &amp; room details:</p>
+          <a href="${escapeHtml(whatsappGroupLink)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:10px 18px;border-radius:8px;">Join FELECIAN-2K27 WhatsApp Group</a>
+        </div>`
+      : '';
 
     const htmlBody = `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#0a1024;color:#e2e8f0;padding:24px;border-radius:12px;border:1px solid #1e293b;">
@@ -315,7 +338,7 @@ async function sendConfirmationEmail(registration) {
         <div style="background:#f8fafc;color:#0f172a;padding:16px;border-radius:8px;">
           <p style="margin:0 0 8px;font-weight:bold;font-size:15px;">Food Tokens (Snacks &amp; Lunch)</p>
           <ul style="margin:0;padding-left:20px;">${tokenHtml}</ul>
-        </div>
+        </div>${whatsappHtmlBlock}
         <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;line-height:1.5;">
           Reporting Desk: ECE Block Ground Floor from 8:45 AM. Show your Registration ID at the registration desk and your Food Token codes at the food counter. You can also download your QR pass anytime using <strong>Find My Pass</strong> on the portal.
         </p>
@@ -555,6 +578,7 @@ app.get('/api/events', (req, res) => {
     upiConfigured: upi.configured,
     upiId: upi.upiId,
     upiName: upi.upiName,
+    whatsappGroupLink: getWhatsAppGroupLink(),
     events: EVENTS
   });
 });
