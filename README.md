@@ -32,9 +32,15 @@ Online registration, Direct UPI payment (PhonePe, Paytm, GPay & UPI QR) with UTR
 - `server.js`: `PER_HEAD` (default `250`) and `EVENTS`.
 - `.env`: `UPI_ID`, `UPI_NAME`, `ADMIN_KEY`, and Gmail credentials.
 
-## Direct UPI Payment Flow (PhonePe / Paytm / UPI QR)
+## Direct UPI Payment Flow (UPI QR)
 
 1. Participant fills out the registration form and clicks **Proceed to UPI Payment**.
-2. Portal generates a dynamic UPI QR code + direct **PhonePe** and **Paytm** app buttons (on mobile) pre-filled with the exact amount.
+2. Portal generates a dynamic UPI QR code pre-filled with the exact amount.
 3. After paying, participant submits their **12-digit UTR / UPI Reference Number**.
-4. The submission is automatically approved, immediately issuing the Registration ID (`FEL27-XXXX`) and Food Tokens, sending the **Welcome to FELECIAN-2K27** greeting email, and updating `admin.html` live. Coordinators can monitor all details and UTRs in `admin.html` (and revoke any invalid UTR if needed).
+4. The submission is automatically approved, immediately issuing the Registration ID (`FEL27-XXXX`) and Food Tokens, sending the light-themed ticket greeting email, and updating `admin.html` live.
+
+## Free Deployment (Vercel + Firebase Firestore)
+
+1. Create a free Firebase project (Spark plan, no card) and enable **Firestore Database**.
+2. In Firebase **Project Settings → Service Accounts**, generate a private key JSON and set it as `FIREBASE_SERVICE_ACCOUNT` in Vercel Environment Variables (along with `UPI_ID`, `UPI_NAME`, `ADMIN_KEY`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `WHATSAPP_GROUP_LINK`).
+3. Import this GitHub repository in **Vercel** (Hobby plan, no card) and deploy.

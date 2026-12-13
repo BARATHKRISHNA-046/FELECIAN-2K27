@@ -724,8 +724,16 @@
         }
 
         const smtpWarn = document.getElementById('smtp-warning');
+        const warnings = [];
         if (data.emailConfigured === false) {
-          smtpWarn.textContent = 'Automatic greeting emails are currently disabled because GMAIL_USER and GMAIL_APP_PASSWORD in .env are still placeholders.';
+          warnings.push('Automatic greeting emails are disabled until GMAIL_USER and GMAIL_APP_PASSWORD are set.');
+        }
+        const isLocalHost = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/.test(window.location.hostname);
+        if (!isLocalHost && data.storageMode !== 'firestore') {
+          warnings.push('Firebase Firestore is not connected yet (FIREBASE_SERVICE_ACCOUNT missing) — serverless file storage is temporary!');
+        }
+        if (warnings.length > 0) {
+          smtpWarn.textContent = warnings.join(' ');
           smtpWarn.classList.remove('hidden');
         } else {
           smtpWarn.classList.add('hidden');

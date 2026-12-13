@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const nodemailer = require('nodemailer');
 const QRCode = require('qrcode');
+const admin = require('firebase-admin');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -159,13 +160,56 @@ const EVENTS = [
   }
 ];
 
-const DATA_DIR = process.env.DATA_DIR || __dirname;
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp' : __dirname);
 const DATA_FILE = process.env.DATA_FILE || path.join(DATA_DIR, 'registrations.json');
+const FIRESTORE_COLLECTION = process.env.FIRESTORE_COLLECTION || 'registrations';
 
 // ============================================================================
-// STORAGE HELPERS (Atomic JSON file persistence)
+// STORAGE HELPERS (Firebase Firestore when configured, else atomic JSON file)
 // ============================================================================
-function loadRegistrations() {
+let firestoreDb = null;
+let firestoreInitAttempted = false;
+
+function getFirestoreDb() {
+  if (firestoreInitAttempted) return firestoreDb;
+  firestoreInitAttempted = true;
+
+  try {
+    let credentialObj = null;
+    if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+      credentialObj = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+    } else if (
+      process.env.FIREBASE_PROJECT_ID &&
+      process.env.FIREBASE_CLIENT_EMAIL &&
+      process.env.FIREBASE_PRIVATE_KEY
+    ) {
+      credentialObj = {
+        project_id: process.env.FIREBASE_PROJECT_ID,
+        client_email: process.env.FIREBASE_CLIENT_EMAIL,
+        private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+      };
+    }
+
+    if (!credentialObj) return null;
+
+    if (!admin.apps.length) {
+      admin.initializeApp({
+        credential: admin.credential.cert(credentialObj)
+      });
+    }
+    firestoreDb = admin.firestore();
+    return firestoreDb;
+  } catch (err) {
+    console.error('Failed to initialize Firebase Firestore:', err.message);
+    return null;
+  }
+}
+
+function isFirestoreEnabled() {
+  return Boolean(getFirestoreDb());
+}
+
+function loadJsonRegistrations() {
   try {
     if (!fs.existsSync(DATA_FILE)) {
       return [];
@@ -180,11 +224,36 @@ function loadRegistrations() {
   }
 }
 
-function saveRegistrations(records) {
+function saveJsonRegistrations(records) {
   fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
   const tmpFile = `${DATA_FILE}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(records, null, 2), 'utf8');
   fs.renameSync(tmpFile, DATA_FILE);
+}
+
+async function loadRegistrations() {
+  const db = getFirestoreDb();
+  if (!db) {
+    return loadJsonRegistrations();
+  }
+  const snapshot = await db.collection(FIRESTORE_COLLECTION).get();
+  return snapshot.docs.map((doc) => doc.data());
+}
+
+async function saveRegistration(record) {
+  const db = getFirestoreDb();
+  if (db) {
+    await db.collection(FIRESTORE_COLLECTION).doc(String(record.orderId)).set(record);
+    return;
+  }
+  const records = loadJsonRegistrations();
+  const idx = records.findIndex((r) => r.orderId === record.orderId);
+  if (idx === -1) {
+    records.push(record);
+  } else {
+    records[idx] = record;
+  }
+  saveJsonRegistrations(records);
 }
 
 // ============================================================================
@@ -659,8 +728,8 @@ function generateRegistrationIdentity(records, record) {
   return { registrationId, foodTokens };
 }
 
-function finalizeRegistrationPaid(orderId, paymentId) {
-  const records = loadRegistrations();
+async function finalizeRegistrationPaid(orderId, paymentId) {
+  const records = await loadRegistrations();
   const index = records.findIndex((r) => r.orderId === orderId);
   if (index === -1) {
     return { found: false, newlyPaid: false, record: null };
@@ -683,8 +752,7 @@ function finalizeRegistrationPaid(orderId, paymentId) {
     record.checkedInAt = null;
   }
 
-  records[index] = record;
-  saveRegistrations(records);
+  await saveRegistration(record);
 
   return { found: true, newlyPaid: true, record };
 }
@@ -736,7 +804,10 @@ app.use(express.static(path.join(__dirname, 'public')));
 // PUBLIC API ROUTES
 // ============================================================================
 app.get('/health', (req, res) => {
-  res.json({ ok: true });
+  res.json({
+    ok: true,
+    storageMode: isFirestoreEnabled() ? 'firestore' : 'json'
+  });
 });
 
 app.get('/api/events', (req, res) => {
@@ -751,14 +822,14 @@ app.get('/api/events', (req, res) => {
   });
 });
 
-app.post('/api/upi/initiate', (req, res) => {
+app.post('/api/upi/initiate', async (req, res) => {
   const validation = validateOrderPayload(req.body || {});
   if (!validation.valid) {
     return res.status(400).json({ error: validation.errors[0], errors: validation.errors });
   }
 
   const data = validation.data;
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
 
   const existingPaid = records.find(
     (r) => r.status === 'PAID' && (r.email === data.email || r.phone === data.phone)
@@ -820,7 +891,7 @@ app.post('/api/upi/submit', async (req, res) => {
   }
 
   const data = validation.data;
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
 
   const existingPaid = records.find(
     (r) => r.status === 'PAID' && (r.email === data.email || r.phone === data.phone)
@@ -885,8 +956,7 @@ app.post('/api/upi/submit', async (req, res) => {
   newRecord.registrationId = registrationId;
   newRecord.foodTokens = foodTokens;
 
-  records.push(newRecord);
-  saveRegistrations(records);
+  await saveRegistration(newRecord);
 
   const emailSent = await sendConfirmationEmail(newRecord);
 
@@ -916,7 +986,7 @@ app.post('/api/upi/submit', async (req, res) => {
   });
 });
 
-app.post('/api/lookup-pass', (req, res) => {
+app.post('/api/lookup-pass', async (req, res) => {
   const rawQuery = String((req.body && req.body.identifier) || '').trim();
   const phone = normalizePhone(req.body && req.body.phone);
 
@@ -928,7 +998,7 @@ app.post('/api/lookup-pass', (req, res) => {
 
   const queryUpper = rawQuery.toUpperCase();
   const queryLower = rawQuery.toLowerCase();
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
 
   const match = records.find(
     (r) =>
@@ -1010,8 +1080,8 @@ app.post('/api/lookup-pass', (req, res) => {
 // ============================================================================
 // ADMIN & FOOD COUNTER API ROUTES
 // ============================================================================
-app.get('/api/admin/registrations', requireAdminKey, (req, res) => {
-  const records = loadRegistrations();
+app.get('/api/admin/registrations', requireAdminKey, async (req, res) => {
+  const records = await loadRegistrations();
   const paid = records
     .filter((r) => r.status === 'PAID')
     .sort((a, b) => new Date(b.paidAt || b.createdAt) - new Date(a.paidAt || a.createdAt));
@@ -1043,6 +1113,7 @@ app.get('/api/admin/registrations', requireAdminKey, (req, res) => {
   }
 
   res.json({
+    storageMode: isFirestoreEnabled() ? 'firestore' : 'json',
     emailConfigured: hasValidEmailConfig(),
     paidCount: paid.length,
     pendingCount: pendingRegistrations.length,
@@ -1061,7 +1132,7 @@ app.post('/api/admin/approve-upi', requireAdminKey, async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Order / Reference ID is required.' });
   }
 
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
   const target = records.find((r) => r.orderId === orderId);
   if (!target) {
     return res.status(404).json({ ok: false, error: 'Pending UPI registration not found.' });
@@ -1088,7 +1159,7 @@ app.post('/api/admin/approve-upi', requireAdminKey, async (req, res) => {
     });
   }
 
-  const result = finalizeRegistrationPaid(orderId, target.utrNumber || target.paymentId || orderId);
+  const result = await finalizeRegistrationPaid(orderId, target.utrNumber || target.paymentId || orderId);
   if (!result.found || !result.record) {
     return res.status(404).json({ ok: false, error: 'Failed to finalize registration.' });
   }
@@ -1118,7 +1189,7 @@ app.post('/api/admin/resend-email', requireAdminKey, async (req, res) => {
     });
   }
 
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
   const reg = records.find(
     (r) => r.status === 'PAID' && String(r.registrationId || '').toUpperCase() === regId
   );
@@ -1137,14 +1208,14 @@ app.post('/api/admin/resend-email', requireAdminKey, async (req, res) => {
   return res.json({ ok: true, emailSent: true, email: reg.email, registrationId: reg.registrationId });
 });
 
-app.post('/api/admin/reject-upi', requireAdminKey, (req, res) => {
+app.post('/api/admin/reject-upi', requireAdminKey, async (req, res) => {
   const orderId = String((req.body && req.body.orderId) || '').trim();
   const reason = String((req.body && req.body.reason) || '').trim().slice(0, 200);
   if (!orderId) {
     return res.status(400).json({ ok: false, error: 'Order / Reference ID is required.' });
   }
 
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
   const index = records.findIndex((r) => r.orderId === orderId);
   if (index === -1) {
     return res.status(404).json({ ok: false, error: 'Registration not found.' });
@@ -1158,20 +1229,19 @@ app.post('/api/admin/reject-upi', requireAdminKey, (req, res) => {
   record.status = 'REJECTED';
   record.rejectedAt = new Date().toISOString();
   record.rejectionReason = reason || 'UTR could not be verified';
-  records[index] = record;
-  saveRegistrations(records);
+  await saveRegistration(record);
 
   return res.json({ ok: true, registration: record });
 });
 
-app.post('/api/admin/revoke-pass', requireAdminKey, (req, res) => {
+app.post('/api/admin/revoke-pass', requireAdminKey, async (req, res) => {
   const regId = String((req.body && req.body.registrationId) || '').trim().toUpperCase();
   const reason = String((req.body && req.body.reason) || '').trim().slice(0, 200);
   if (!regId) {
     return res.status(400).json({ ok: false, error: 'Registration ID is required.' });
   }
 
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
   const index = records.findIndex(
     (r) => r.status === 'PAID' && String(r.registrationId || '').toUpperCase() === regId
   );
@@ -1183,8 +1253,7 @@ app.post('/api/admin/revoke-pass', requireAdminKey, (req, res) => {
   record.status = 'REJECTED';
   record.rejectedAt = new Date().toISOString();
   record.rejectionReason = reason || 'Revoked by admin (UTR verification failed)';
-  records[index] = record;
-  saveRegistrations(records);
+  await saveRegistration(record);
 
   return res.json({ ok: true, registrationId: regId });
 });
@@ -1199,7 +1268,7 @@ app.post('/api/admin/spot-register', requireAdminKey, async (req, res) => {
   const paymentMethod = paymentMethodRaw === 'SPOT_UPI' ? 'SPOT_UPI' : 'SPOT_CASH';
   const checkInNow = Boolean(req.body && req.body.checkInNow);
   const data = validation.data;
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
 
   const duplicate = records.find(
     (r) =>
@@ -1242,8 +1311,7 @@ app.post('/api/admin/spot-register', requireAdminKey, async (req, res) => {
   draftRecord.registrationId = registrationId;
   draftRecord.foodTokens = foodTokens;
 
-  records.push(draftRecord);
-  saveRegistrations(records);
+  await saveRegistration(draftRecord);
 
   const emailSent = await sendConfirmationEmail(draftRecord);
   return res.status(201).json({
@@ -1253,7 +1321,7 @@ app.post('/api/admin/spot-register', requireAdminKey, async (req, res) => {
   });
 });
 
-app.post('/api/admin/checkin', requireAdminKey, (req, res) => {
+app.post('/api/admin/checkin', requireAdminKey, async (req, res) => {
   const regId = String((req.body && req.body.registrationId) || '').trim().toUpperCase();
   const action = String((req.body && req.body.action) || 'toggle').trim().toLowerCase();
 
@@ -1261,7 +1329,7 @@ app.post('/api/admin/checkin', requireAdminKey, (req, res) => {
     return res.status(400).json({ ok: false, error: 'Registration ID is required.' });
   }
 
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
   const index = records.findIndex(
     (r) => r.status === 'PAID' && String(r.registrationId || '').toUpperCase() === regId
   );
@@ -1279,8 +1347,7 @@ app.post('/api/admin/checkin', requireAdminKey, (req, res) => {
     record.checkedInAt = record.checkedInAt ? null : new Date().toISOString();
   }
 
-  records[index] = record;
-  saveRegistrations(records);
+  await saveRegistration(record);
 
   const checkedInCount = records.filter((r) => r.status === 'PAID' && r.checkedInAt).length;
   return res.json({
@@ -1290,12 +1357,12 @@ app.post('/api/admin/checkin', requireAdminKey, (req, res) => {
   });
 });
 
-app.get('/api/admin/lookup-tokens', requireAdminKey, (req, res) => {
+app.get('/api/admin/lookup-tokens', requireAdminKey, async (req, res) => {
   const regId = String(req.query.regId || '').trim().toUpperCase();
   if (!regId) {
     return res.status(400).json({ ok: false, error: 'Registration ID is required.' });
   }
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
   const reg = records.find(
     (r) => r.status === 'PAID' && String(r.registrationId || '').toUpperCase() === regId
   );
@@ -1311,8 +1378,8 @@ app.get('/api/admin/lookup-tokens', requireAdminKey, (req, res) => {
   });
 });
 
-app.get('/api/admin/export.csv', requireAdminKey, (req, res) => {
-  const records = loadRegistrations();
+app.get('/api/admin/export.csv', requireAdminKey, async (req, res) => {
+  const records = await loadRegistrations();
   const paid = records
     .filter((r) => r.status === 'PAID')
     .sort((a, b) => (a.registrationId || '').localeCompare(b.registrationId || ''));
@@ -1380,13 +1447,13 @@ app.get('/api/admin/export.csv', requireAdminKey, (req, res) => {
   res.send(csvContent);
 });
 
-app.get('/api/admin/food-summary', requireAdminKey, (req, res) => {
-  const records = loadRegistrations();
+app.get('/api/admin/food-summary', requireAdminKey, async (req, res) => {
+  const records = await loadRegistrations();
   const summary = computeFoodSummary(records);
   res.json(summary);
 });
 
-app.post('/api/admin/serve', requireAdminKey, (req, res) => {
+app.post('/api/admin/serve', requireAdminKey, async (req, res) => {
   const rawCode = String((req.body && req.body.tokenCode) || '').trim().toUpperCase();
   const meal = String((req.body && req.body.meal) || '').trim().toLowerCase();
 
@@ -1397,7 +1464,7 @@ app.post('/api/admin/serve', requireAdminKey, (req, res) => {
     return res.status(400).json({ ok: false, message: 'Meal must be either "snacks" or "lunch".' });
   }
 
-  const records = loadRegistrations();
+  const records = await loadRegistrations();
   let matchedReg = null;
   let matchedToken = null;
 
@@ -1438,7 +1505,7 @@ app.post('/api/admin/serve', requireAdminKey, (req, res) => {
 
   const now = new Date().toISOString();
   matchedToken[field] = now;
-  saveRegistrations(records);
+  await saveRegistration(matchedReg);
 
   return res.json({
     ok: true,
@@ -1452,10 +1519,14 @@ app.post('/api/admin/serve', requireAdminKey, (req, res) => {
 });
 
 // ============================================================================
-// START SERVER
+// START SERVER (Local Node) OR EXPORT APP (Vercel Serverless)
 // ============================================================================
-app.listen(PORT, () => {
-  console.log(`FELECIAN-2K27 portal running on http://localhost:${PORT}`);
-  console.log(`Admin dashboard: http://localhost:${PORT}/admin.html`);
-  console.log(`Food counter:    http://localhost:${PORT}/food.html`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`FELECIAN-2K27 portal running on http://localhost:${PORT}`);
+    console.log(`Admin dashboard: http://localhost:${PORT}/admin.html`);
+    console.log(`Food counter:    http://localhost:${PORT}/food.html`);
+  });
+}
+
+module.exports = app;
