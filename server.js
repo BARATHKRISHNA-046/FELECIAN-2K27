@@ -8,6 +8,7 @@ const nodemailer = require('nodemailer');
 const QRCode = require('qrcode');
 const { initializeApp, getApps, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
+const { renderIdCardPngBuffer } = require('./lib/idCard');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -369,6 +370,42 @@ async function sendConfirmationEmail(registration) {
       cid: 'passqr'
     });
 
+    const idCardHtmlBlocks = [];
+    const personNamesList = (Array.isArray(registration.participantNames) && registration.participantNames.length)
+      ? registration.participantNames
+      : [registration.name];
+    const personGendersList = Array.isArray(registration.participantGenders) ? registration.participantGenders : [];
+
+    for (let i = 0; i < personNamesList.length; i++) {
+      const personName = personNamesList[i];
+      const personGender = personGendersList[i] || registration.gender || 'Other';
+      const idCid = `idcard${i}`;
+      try {
+        const cardBuf = await renderIdCardPngBuffer({
+          registrationId: registration.registrationId,
+          personName,
+          gender: personGender,
+          college: registration.college,
+          selectedEvents: registration.selectedEvents,
+          qrValue: registration.registrationId,
+          variantIndex: i
+        });
+        attachments.push({
+          filename: `FELECIAN-2K27-ID-${registration.registrationId}-${i + 1}.png`,
+          content: cardBuf,
+          cid: idCid
+        });
+        idCardHtmlBlocks.push(`
+          <div style="margin:10px 0;text-align:center;">
+            <img src="cid:${idCid}" width="320" alt="ID Card - ${escapeHtml(personName)}" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto;border-radius:16px;border:1px solid #cbd5e1;">
+            <div style="font-size:11px;color:#64748b;margin-top:5px;">Participant ID Card (${i + 1} of ${personNamesList.length}) &bull; Attached as downloadable PNG</div>
+          </div>
+        `);
+      } catch (cardErr) {
+        console.error('Failed to render ID card PNG for email:', cardErr.message);
+      }
+    }
+
     const foodQrBlocks = [];
     for (let i = 0; i < (registration.foodTokens || []).length; i++) {
       const tok = registration.foodTokens[i];
@@ -559,6 +596,16 @@ async function sendConfirmationEmail(registration) {
 
           ${perforatedDivider}
 
+          <!-- Official Participant ID Card(s) -->
+          ${idCardHtmlBlocks.length > 0 ? `
+          <tr>
+            <td style="padding:10px 22px 12px;">
+              <div style="font-size:12px;font-weight:700;color:#7F2220;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:6px;">Official Participant ID Card${idCardHtmlBlocks.length > 1 ? 's' : ''} (Downloadable)</div>
+              ${idCardHtmlBlocks.join('')}
+            </td>
+          </tr>
+          ${perforatedDivider}` : ''}
+
           <!-- Food Tokens Stacked Long List -->
           <tr>
             <td style="padding:10px 22px 12px;">
@@ -626,9 +673,18 @@ function normalizePhone(rawPhone) {
   return digits;
 }
 
-function validateOrderPayload(body) {
+function normalizeGender(rawGender) {
+  const g = String(rawGender || '').trim().toLowerCase();
+  if (g === 'male' || g === 'm') return 'Male';
+  if (g === 'female' || g === 'f') return 'Female';
+  if (g === 'other' || g === 'prefer not to say' || g === 'non-binary') return 'Other';
+  return '';
+}
+
+function validateOrderPayload(body, options = {}) {
   const errors = [];
   const name = String(body.name || '').trim();
+  const gender = normalizeGender(body.gender) || (options.allowDefaultGender ? 'Other' : '');
   const college = String(body.college || '').trim();
   const department = String(body.department || '').trim();
   const year = String(body.year || '').trim();
@@ -639,6 +695,7 @@ function validateOrderPayload(body) {
   const abstractOrLink = String(body.abstractOrLink || '').trim().slice(0, 600);
 
   if (!name || name.length < 2) errors.push('Participant name is required.');
+  if (!gender) errors.push('Please select your gender for the ID card.');
   if (!college || college.length < 2) errors.push('College name is required.');
   if (!department) errors.push('Department is required.');
   if (!year) errors.push('Year of study is required.');
@@ -668,6 +725,10 @@ function validateOrderPayload(body) {
   if (Array.isArray(body.participantNames)) {
     participantNames = body.participantNames.map((n) => String(n || '').trim()).filter(Boolean);
   }
+  let participantGenders = [];
+  if (Array.isArray(body.participantGenders)) {
+    participantGenders = body.participantGenders.map((g) => normalizeGender(g) || gender || 'Other');
+  }
   if (Number.isInteger(persons) && persons >= 1 && persons <= 4) {
     if (persons === 1 && participantNames.length === 0 && name) {
       participantNames = [name];
@@ -675,6 +736,10 @@ function validateOrderPayload(body) {
     if (participantNames.length !== persons) {
       errors.push(`Enter names for all ${persons} participant(s).`);
     }
+    while (participantGenders.length < persons) {
+      participantGenders.push(gender || 'Other');
+    }
+    participantGenders = participantGenders.slice(0, persons);
   }
 
   if (errors.length > 0) {
@@ -685,6 +750,7 @@ function validateOrderPayload(body) {
     valid: true,
     data: {
       name,
+      gender,
       college,
       department,
       year,
@@ -692,6 +758,7 @@ function validateOrderPayload(body) {
       phone,
       persons,
       participantNames,
+      participantGenders,
       selectedEvents,
       paperOrProjectTitle,
       abstractOrLink
@@ -933,6 +1000,7 @@ app.post('/api/upi/submit', async (req, res) => {
     status: 'PAID',
     amount,
     name: data.name,
+    gender: data.gender,
     college: data.college,
     department: data.department,
     year: data.year,
@@ -941,6 +1009,7 @@ app.post('/api/upi/submit', async (req, res) => {
     selectedEvents: data.selectedEvents,
     persons: data.persons,
     participantNames: data.participantNames,
+    participantGenders: data.participantGenders,
     paperOrProjectTitle: data.paperOrProjectTitle,
     abstractOrLink: data.abstractOrLink,
     paymentMethod,
@@ -970,6 +1039,7 @@ app.post('/api/upi/submit', async (req, res) => {
     paymentMethod,
     registrationId: newRecord.registrationId,
     name: newRecord.name,
+    gender: newRecord.gender,
     college: newRecord.college,
     department: newRecord.department,
     year: newRecord.year,
@@ -977,6 +1047,7 @@ app.post('/api/upi/submit', async (req, res) => {
     phone: newRecord.phone,
     persons: newRecord.persons,
     participantNames: newRecord.participantNames,
+    participantGenders: newRecord.participantGenders,
     amount: newRecord.amount,
     selectedEvents: newRecord.selectedEvents,
     paperOrProjectTitle: newRecord.paperOrProjectTitle,
@@ -1015,6 +1086,7 @@ app.post('/api/lookup-pass', async (req, res) => {
       verified: true,
       registrationId: match.registrationId,
       name: match.name,
+      gender: match.gender || 'Other',
       college: match.college,
       department: match.department,
       year: match.year,
@@ -1022,6 +1094,7 @@ app.post('/api/lookup-pass', async (req, res) => {
       phone: match.phone,
       persons: match.persons,
       participantNames: match.participantNames,
+      participantGenders: match.participantGenders || [],
       amount: match.amount,
       selectedEvents: match.selectedEvents,
       paperOrProjectTitle: match.paperOrProjectTitle,
@@ -1076,6 +1149,60 @@ app.post('/api/lookup-pass', async (req, res) => {
   return res.status(404).json({
     error: 'No confirmed or pending registration matched that ID/Email and WhatsApp number.'
   });
+});
+
+app.get('/api/id-card/:regId', async (req, res) => {
+  const regId = String(req.params.regId || '').trim().toUpperCase();
+  const personNum = Math.max(1, Number(req.query.person) || 1);
+  const phone = normalizePhone(req.query.phone);
+  const providedKey = req.headers['x-admin-key'] || req.query.key || '';
+  const configuredKey = process.env.ADMIN_KEY || '';
+  const isAdmin = Boolean(configuredKey) && !configuredKey.includes('change-this') && safeTimingEqual(providedKey, configuredKey);
+
+  if (!regId) {
+    return res.status(400).json({ error: 'Registration ID is required.' });
+  }
+
+  const records = await loadRegistrations();
+  const match = records.find(
+    (r) =>
+      r.status === 'PAID' &&
+      String(r.registrationId || '').toUpperCase() === regId &&
+      (isAdmin || (phone && r.phone === phone))
+  );
+
+  if (!match) {
+    return res.status(404).json({ error: 'ID Card not found or unauthorized.' });
+  }
+
+  const names = (Array.isArray(match.participantNames) && match.participantNames.length)
+    ? match.participantNames
+    : [match.name];
+  const genders = Array.isArray(match.participantGenders) ? match.participantGenders : [];
+  const idx = Math.min(personNum - 1, names.length - 1);
+  const personName = names[idx] || match.name;
+  const personGender = genders[idx] || match.gender || 'Other';
+
+  try {
+    const pngBuffer = await renderIdCardPngBuffer({
+      registrationId: match.registrationId,
+      personName,
+      gender: personGender,
+      college: match.college,
+      selectedEvents: match.selectedEvents,
+      qrValue: match.registrationId,
+      variantIndex: idx
+    });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    if (String(req.query.download || '') === '1') {
+      res.setHeader('Content-Disposition', `attachment; filename="FELECIAN-2K27-ID-${match.registrationId}-${idx + 1}.png"`);
+    }
+    return res.send(pngBuffer);
+  } catch (err) {
+    console.error('Failed to generate ID card PNG:', err);
+    return res.status(500).json({ error: 'Failed to generate ID Card.' });
+  }
 });
 
 // ============================================================================
@@ -1260,7 +1387,7 @@ app.post('/api/admin/revoke-pass', requireAdminKey, async (req, res) => {
 });
 
 app.post('/api/admin/spot-register', requireAdminKey, async (req, res) => {
-  const validation = validateOrderPayload(req.body || {});
+  const validation = validateOrderPayload(req.body || {}, { allowDefaultGender: true });
   if (!validation.valid) {
     return res.status(400).json({ error: validation.errors[0], errors: validation.errors });
   }
@@ -1290,6 +1417,7 @@ app.post('/api/admin/spot-register', requireAdminKey, async (req, res) => {
     paymentMethod,
     amount,
     name: data.name,
+    gender: data.gender,
     college: data.college,
     department: data.department,
     year: data.year,
@@ -1298,6 +1426,7 @@ app.post('/api/admin/spot-register', requireAdminKey, async (req, res) => {
     selectedEvents: data.selectedEvents,
     persons: data.persons,
     participantNames: data.participantNames,
+    participantGenders: data.participantGenders,
     paperOrProjectTitle: data.paperOrProjectTitle,
     abstractOrLink: data.abstractOrLink,
     paymentId: `${paymentMethod}_${Date.now()}`,
@@ -1388,6 +1517,7 @@ app.get('/api/admin/export.csv', requireAdminKey, async (req, res) => {
   const headers = [
     'Registration ID',
     'Name',
+    'Gender',
     'College',
     'Department',
     'Year',
@@ -1417,6 +1547,7 @@ app.get('/api/admin/export.csv', requireAdminKey, async (req, res) => {
     [
       r.registrationId,
       r.name,
+      r.gender || '',
       r.college,
       r.department,
       r.year,

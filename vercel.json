@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/index.js": {
-      "includeFiles": "public/aec-logo.jpg"
+      "includeFiles": "{public/aec-logo.jpg,fonts/**}"
     }
   },
   "rewrites": [

@@ -586,6 +586,15 @@
           <input type="text" id="spot-name" required minlength="2" autofocus>
         </div>
         <div>
+          <label for="spot-gender">Gender (for ID Card) *</label>
+          <select id="spot-gender" required>
+            <option value="">Select gender</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
           <label for="spot-college">College Name *</label>
           <input type="text" id="spot-college" required minlength="2">
         </div>
@@ -885,7 +894,7 @@
             <div class="sub-text">${r.paidAt ? new Date(r.paidAt).toLocaleString('en-IN') : ''}</div>
           </td>
           <td data-label="Lead & Participants">
-            <strong>${escapeHtml(r.name)}</strong> (${r.persons})
+            <strong>${escapeHtml(r.name)}</strong> (${r.persons}${r.gender ? ` &bull; ${escapeHtml(r.gender)}` : ''})
             <div class="sub-text">${escapeHtml((r.participantNames || []).join(', '))}</div>
           </td>
           <td data-label="College / Dept / Year">
@@ -909,6 +918,9 @@
             <div class="desk-actions-grid" style="display:flex;flex-direction:column;gap:0.35rem;">
               <button type="button" class="btn btn-sm ${r.checkedInAt ? 'btn-ghost' : 'btn-emerald'}" data-checkin-id="${escapeHtml(r.registrationId)}">
                 ${r.checkedInAt ? 'Undo Check-In' : 'Check In'}
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" data-idcard-id="${escapeHtml(r.registrationId)}">
+                ID Card
               </button>
               <button type="button" class="btn btn-sm btn-ghost" data-cert-id="${escapeHtml(r.registrationId)}">
                 Certificate
@@ -1129,10 +1141,51 @@
       });
     }
 
+    async function downloadAdminIdCards(reg, btn) {
+      dashError.classList.add('hidden');
+      const prev = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Downloading...';
+      }
+      try {
+        const count = Number(reg.persons) || (Array.isArray(reg.participantNames) && reg.participantNames.length) || 1;
+        for (let i = 1; i <= count; i++) {
+          const res = await fetch(`/api/id-card/${encodeURIComponent(reg.registrationId)}?person=${i}&download=1`, {
+            headers: { 'x-admin-key': adminKey }
+          });
+          if (!res.ok) throw new Error('Could not generate ID card.');
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `FELECIAN-2K27-ID-${reg.registrationId}-${i}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        }
+      } catch (err) {
+        dashError.textContent = err.message || 'Could not download ID card.';
+        dashError.classList.remove('hidden');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prev;
+        }
+      }
+    }
+
     document.getElementById('reg-tbody').addEventListener('click', (e) => {
       const checkinBtn = e.target.closest('[data-checkin-id]');
       if (checkinBtn) {
         performCheckin(checkinBtn.dataset.checkinId, 'toggle');
+        return;
+      }
+      const idCardBtn = e.target.closest('[data-idcard-id]');
+      if (idCardBtn) {
+        const reg = allRegistrations.find((r) => r.registrationId === idCardBtn.dataset.idcardId);
+        if (reg) downloadAdminIdCards(reg, idCardBtn);
         return;
       }
       const certBtn = e.target.closest('[data-cert-id]');
@@ -1241,6 +1294,7 @@
       spotError.classList.add('hidden');
       const persons = Number(document.getElementById('spot-persons').value);
       const leadName = document.getElementById('spot-name').value.trim();
+      const gender = document.getElementById('spot-gender').value || 'Other';
       const rawNames = document.getElementById('spot-participants').value
         .split(',')
         .map((s) => s.trim())
@@ -1248,6 +1302,7 @@
       const participantNames = rawNames.length === persons
         ? rawNames
         : (persons === 1 ? [leadName] : rawNames);
+      const participantGenders = Array.from({ length: persons }, () => gender);
       const selectedEvents = Array.from(document.querySelectorAll('input[name="spotEvents"]:checked')).map((c) => c.value);
 
       const submitBtn = document.getElementById('spot-submit-btn');
@@ -1263,6 +1318,7 @@
           },
           body: JSON.stringify({
             name: leadName,
+            gender,
             college: document.getElementById('spot-college').value.trim(),
             department: document.getElementById('spot-department').value.trim(),
             year: document.getElementById('spot-year').value,
@@ -1270,6 +1326,7 @@
             phone: document.getElementById('spot-phone').value.trim(),
             persons,
             participantNames,
+            participantGenders,
             selectedEvents,
             paperOrProjectTitle: document.getElementById('spot-title').value.trim(),
             paymentMethod: document.getElementById('spot-method').value,

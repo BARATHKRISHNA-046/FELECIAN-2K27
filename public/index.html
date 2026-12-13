@@ -1787,6 +1787,40 @@
       width: 100%;
     }
 
+    .id-cards-section {
+      padding: 0.7rem 1.35rem 0.9rem;
+      text-align: center;
+    }
+
+    .id-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.65rem;
+    }
+
+    .id-card-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      background: #fafaf7;
+      padding: 0.7rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .id-card-preview-img {
+      width: 100%;
+      max-width: 260px;
+      height: auto;
+      aspect-ratio: 900 / 1260;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      display: block;
+      background: #EBEAE5;
+    }
+
     @media print {
       .ticket-stage {
         background: #ffffff !important;
@@ -2232,6 +2266,15 @@
                 <div class="ticket-details-list" id="success-meta"></div>
               </div>
 
+              <div id="id-cards-wrap" class="hidden">
+                <div class="ticket-perf" aria-hidden="true"><div class="ticket-perf-line"></div></div>
+                <div class="id-cards-section">
+                  <h4 style="font-family:var(--font-heading);font-size:0.84rem;margin:0 0 0.2rem;color:#7F2220;text-transform:uppercase;letter-spacing:0.05em;">Official Participant ID Card(s)</h4>
+                  <p class="hint" style="margin:0 0 0.35rem;font-size:0.78rem;">Generated from your registration details &amp; sent to your Gmail.</p>
+                  <div id="id-cards-grid" class="id-cards-grid"></div>
+                </div>
+              </div>
+
               <div class="ticket-perf" aria-hidden="true"><div class="ticket-perf-line"></div></div>
 
               <div class="ticket-qr-section" style="padding-top:0.6rem;">
@@ -2266,6 +2309,17 @@
                   <label for="name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
                   <input type="text" id="name" name="name" required minlength="2" autocomplete="name" data-error="name-error" enterkeyhint="next">
                   <div id="name-error" class="error-msg">Error: Enter your full name (at least 2 characters).</div>
+                </div>
+
+                <div class="field">
+                  <label for="gender">Gender (for ID Card) <span class="req-star" aria-hidden="true">*</span></label>
+                  <select id="gender" name="gender" required data-error="gender-error">
+                    <option value="">Select gender</option>
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <div id="gender-error" class="error-msg">Error: Select your gender for your participant ID card.</div>
                 </div>
 
                 <div class="field">
@@ -2675,6 +2729,7 @@
     const eventsChecklist = document.getElementById('events-checklist');
     const participantInputsWrap = document.getElementById('participant-inputs');
     const nameInput = document.getElementById('name');
+    const genderInput = document.getElementById('gender');
     const eventsFieldsetWrap = document.getElementById('events-fieldset-wrap');
 
     // =========================================================================
@@ -2815,13 +2870,14 @@
 
     function renderParticipantInputs() {
       const persons = getSelectedPersons();
-      const existingValues = Array.from(participantInputsWrap.querySelectorAll('input')).map((inp) => inp.value);
+      const existingNames = Array.from(participantInputsWrap.querySelectorAll('input[id^="participant-"]')).map((inp) => inp.value);
+      const existingGenders = Array.from(participantInputsWrap.querySelectorAll('select[id^="participant-gender-"]')).map((sel) => sel.value);
       participantInputsWrap.innerHTML = '';
 
       for (let i = 1; i <= persons; i++) {
         const div = document.createElement('div');
         div.className = 'field';
-        const val = existingValues[i - 1] || (i === 1 ? nameInput.value : '');
+        const val = existingNames[i - 1] || (i === 1 ? nameInput.value : '');
         const label = document.createElement('label');
         label.setAttribute('for', `participant-${i}`);
         label.innerHTML = `Person ${i} Name <span class="req-star" aria-hidden="true">*</span>`;
@@ -2843,6 +2899,36 @@
         div.append(label, input, err);
         participantInputsWrap.appendChild(div);
         attachFieldValidation(input);
+
+        if (persons > 1) {
+          const gDiv = document.createElement('div');
+          gDiv.className = 'field';
+          const gLabel = document.createElement('label');
+          gLabel.setAttribute('for', `participant-gender-${i}`);
+          gLabel.innerHTML = `Person ${i} Gender (ID Card) <span class="req-star" aria-hidden="true">*</span>`;
+
+          const sel = document.createElement('select');
+          sel.id = `participant-gender-${i}`;
+          sel.name = `participant-gender-${i}`;
+          sel.required = true;
+          sel.dataset.error = `participant-gender-error-${i}`;
+          sel.innerHTML = `
+            <option value="">Select gender</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+          `;
+          sel.value = existingGenders[i - 1] || (i === 1 ? (genderInput.value || '') : '');
+
+          const gErr = document.createElement('div');
+          gErr.id = `participant-gender-error-${i}`;
+          gErr.className = 'error-msg';
+          gErr.textContent = `Error: Select gender for participant ${i}.`;
+
+          gDiv.append(gLabel, sel, gErr);
+          participantInputsWrap.appendChild(gDiv);
+          attachFieldValidation(sel);
+        }
       }
     }
 
@@ -3047,10 +3133,16 @@
       }
 
       const persons = getSelectedPersons();
-      const participantNames = Array.from(participantInputsWrap.querySelectorAll('input')).map((i) => i.value.trim());
+      const gender = genderInput.value;
+      const participantNames = Array.from(participantInputsWrap.querySelectorAll('input[id^="participant-"]')).map((i) => i.value.trim());
+      const participantGenders = Array.from({ length: persons }, (_, idx) => {
+        const sel = document.getElementById(`participant-gender-${idx + 1}`);
+        return (sel && sel.value) ? sel.value : gender;
+      });
 
       const payload = {
         name: nameInput.value.trim(),
+        gender,
         college: document.getElementById('college').value.trim(),
         department: document.getElementById('department').value.trim(),
         year: document.getElementById('year').value,
@@ -3058,6 +3150,7 @@
         phone: document.getElementById('phone').value.trim(),
         persons,
         participantNames,
+        participantGenders,
         selectedEvents,
         paperOrProjectTitle: document.getElementById('paperOrProjectTitle').value.trim(),
         abstractOrLink: document.getElementById('abstractOrLink').value.trim()
@@ -3251,15 +3344,42 @@
 
       document.getElementById('success-meta').innerHTML = `
         <div><strong>Phone:</strong> +91 ${escapeHtml(data.phone)}</div>
+        ${data.gender ? `<div><strong>Gender:</strong> ${escapeHtml(data.gender)}</div>` : ''}
         <div><strong>College:</strong> ${escapeHtml(data.college)}</div>
         <div><strong>Dept &amp; Year:</strong> ${escapeHtml(data.department)} &bull; ${escapeHtml(data.year)}</div>
         <div><strong>Events:</strong> ${escapeHtml((data.selectedEvents || []).join(', '))}</div>
         <div><strong>Country:</strong> India &bull; <strong>State:</strong> Tamil Nadu &bull; <strong>City:</strong> Salem</div>
       `;
 
+      const idCardsWrap = document.getElementById('id-cards-wrap');
+      const idCardsGrid = document.getElementById('id-cards-grid');
+      if (idCardsWrap && idCardsGrid) {
+        const names = (Array.isArray(data.participantNames) && data.participantNames.length)
+          ? data.participantNames
+          : [data.name || 'Participant'];
+        const genders = Array.isArray(data.participantGenders) ? data.participantGenders : [];
+        const phoneParam = encodeURIComponent(String(data.phone || ''));
+        const regIdParam = encodeURIComponent(String(data.registrationId || ''));
+        idCardsGrid.innerHTML = names.map((pName, idx) => {
+          const personNum = idx + 1;
+          const pGender = genders[idx] || data.gender || '';
+          const previewUrl = `/api/id-card/${regIdParam}?person=${personNum}&phone=${phoneParam}`;
+          const downloadUrl = `${previewUrl}&download=1`;
+          const filename = `FELECIAN-2K27-ID-${data.registrationId}-${personNum}.png`;
+          return `
+            <div class="id-card-item">
+              <img class="id-card-preview-img" src="${previewUrl}" alt="Participant ID card for ${escapeHtml(pName)}" loading="lazy">
+              <div style="font-weight:700;font-size:0.86rem;color:#0f172a;">${escapeHtml(pName)}${pGender ? ` <span style="font-weight:500;color:#64748b;">(${escapeHtml(pGender)})</span>` : ''}</div>
+              <a class="btn btn-primary" href="${downloadUrl}" download="${escapeHtml(filename)}" style="width:100%;min-height:40px;font-size:0.84rem;">Download ID Card (PNG)</a>
+            </div>
+          `;
+        }).join('');
+        idCardsWrap.classList.remove('hidden');
+      }
+
       document.getElementById('success-email-note').textContent = data.emailSent
-        ? `Ticket & greeting email sent to ${data.email}.`
-        : `Ticket active for ${data.email}. Screenshot or print this pass for gate & food counter access.`;
+        ? `Ticket, greeting & ID card(s) sent to ${data.email}.`
+        : `Ticket active for ${data.email}. Download your ID card(s) above or screenshot this pass.`;
 
       const checkinBadge = document.getElementById('success-checkin-badge');
       const certBtn = document.getElementById('download-cert-btn');
@@ -3592,7 +3712,7 @@
       // Attach blur/input validation to static inputs
       form.querySelectorAll('input[required], select[required]').forEach(attachFieldValidation);
 
-      // Sync Person 1 name with primary name when user hasn't customized Person 1
+      // Sync Person 1 name & gender with primary fields when user hasn't customized Person 1
       nameInput.addEventListener('input', () => {
         const p1 = document.getElementById('participant-1');
         if (p1 && !p1.dataset.manualEdit) {
@@ -3600,9 +3720,22 @@
         }
       });
 
+      genderInput.addEventListener('change', () => {
+        const g1 = document.getElementById('participant-gender-1');
+        if (g1 && !g1.dataset.manualEdit) {
+          g1.value = genderInput.value;
+        }
+      });
+
       participantInputsWrap.addEventListener('input', (e) => {
         if (e.target && e.target.id === 'participant-1') {
           e.target.dataset.manualEdit = e.target.value !== nameInput.value ? 'true' : '';
+        }
+      });
+
+      participantInputsWrap.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'participant-gender-1') {
+          e.target.dataset.manualEdit = e.target.value !== genderInput.value ? 'true' : '';
         }
       });
 
@@ -3799,6 +3932,10 @@
         updateSummary();
         document.getElementById('success-view').classList.add('hidden');
         document.getElementById('pending-view').classList.add('hidden');
+        const idCardsWrap = document.getElementById('id-cards-wrap');
+        const idCardsGrid = document.getElementById('id-cards-grid');
+        if (idCardsWrap) idCardsWrap.classList.add('hidden');
+        if (idCardsGrid) idCardsGrid.innerHTML = '';
         document.getElementById('register-form-wrap').classList.remove('hidden');
         payBtn.disabled = false;
         payBtn.innerHTML = `Proceed to UPI Payment (Rs <span id="btn-amount">${calculateTotal(getSelectedPersons()).total}</span>)`;
