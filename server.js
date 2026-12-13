@@ -6,7 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const nodemailer = require('nodemailer');
 const QRCode = require('qrcode');
-const admin = require('firebase-admin');
+const { initializeApp, getApps, cert } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -192,12 +193,12 @@ function getFirestoreDb() {
 
     if (!credentialObj) return null;
 
-    if (!admin.apps.length) {
-      admin.initializeApp({
-        credential: admin.credential.cert(credentialObj)
+    if (!getApps().length) {
+      initializeApp({
+        credential: cert(credentialObj)
       });
     }
-    firestoreDb = admin.firestore();
+    firestoreDb = getFirestore();
     return firestoreDb;
   } catch (err) {
     console.error('Failed to initialize Firebase Firestore:', err.message);
