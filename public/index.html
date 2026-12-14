@@ -3874,77 +3874,466 @@
       container.innerHTML = qr.createSvgTag({ cellSize, margin: 2 });
     }
 
-    function downloadParticipantCertificate(passData) {
+    let cachedCertLogoPromise = null;
+    function loadCertificateLogo() {
+      if (cachedCertLogoPromise) return cachedCertLogoPromise;
+      cachedCertLogoPromise = new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = '/aec-logo.jpg';
+      });
+      return cachedCertLogoPromise;
+    }
+
+    function drawMiniChipWatermark(ctx, cx, cy, scale = 1) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.24)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 2;
+
+      // Chip body
+      ctx.fillRect(-34, -34, 68, 68);
+      ctx.strokeRect(-34, -34, 68, 68);
+      ctx.strokeRect(-18, -18, 36, 36);
+
+      // Pins & traces
+      const offsets = [-22, -7, 8, 22];
+      offsets.forEach((off, i) => {
+        // Top
+        ctx.beginPath(); ctx.moveTo(off, -34); ctx.lineTo(off, -56 - (i % 2) * 14); ctx.stroke();
+        // Bottom
+        ctx.beginPath(); ctx.moveTo(off, 34); ctx.lineTo(off, 58 + (i % 2) * 18); ctx.stroke();
+        // Left
+        ctx.beginPath(); ctx.moveTo(-34, off); ctx.lineTo(-76 - (i % 2) * 28, off); ctx.stroke();
+        // Right
+        ctx.beginPath(); ctx.moveTo(34, off); ctx.lineTo(76 + (i % 2) * 28, off); ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawSatelliteDishWatermark(ctx, cx, cy, flipX = false) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (flipX) ctx.scale(-1, 1);
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.42)';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.32)';
+      ctx.lineWidth = 2.4;
+
+      // Dish bowl
+      ctx.beginPath();
+      ctx.ellipse(-6, 0, 44, 24, -0.58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Feed horn struts
+      ctx.beginPath();
+      ctx.moveTo(-34, 22); ctx.lineTo(24, -36);
+      ctx.moveTo(18, 24); ctx.lineTo(24, -36);
+      ctx.moveTo(-16, -24); ctx.lineTo(24, -36);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(24, -36, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#64748b'; ctx.fill();
+
+      // Tripod base
+      ctx.beginPath();
+      ctx.moveTo(-8, 24); ctx.lineTo(-26, 60);
+      ctx.moveTo(-8, 24); ctx.lineTo(14, 60);
+      ctx.moveTo(-20, 48); ctx.lineTo(8, 48);
+      ctx.stroke();
+
+      // Signal waves
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.36)';
+      ctx.lineWidth = 2.2;
+      [18, 30, 42].forEach((r) => {
+        ctx.beginPath();
+        ctx.arc(24, -36, r, -1.15, 0.15);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawCircuitTraces(ctx) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.22)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.26)';
+      ctx.lineWidth = 2;
+
+      const paths = [
+        [[110, 180], [210, 180], [240, 210], [320, 210]],
+        [[110, 200], [185, 200], [215, 230], [270, 230]],
+        [[1290, 180], [1190, 180], [1160, 210], [1080, 210]],
+        [[1290, 200], [1215, 200], [1185, 230], [1130, 230]],
+        [[110, 790], [185, 790], [220, 755], [220, 680]],
+        [[135, 830], [210, 830], [250, 790], [250, 725]],
+        [[1290, 790], [1215, 790], [1180, 755], [1180, 680]],
+        [[1265, 830], [1190, 830], [1150, 790], [1150, 725]]
+      ];
+      paths.forEach((pts) => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.stroke();
+        const end = pts[pts.length - 1];
+        ctx.beginPath();
+        ctx.arc(end[0], end[1], 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      drawMiniChipWatermark(ctx, 182, 148, 0.92);
+      drawMiniChipWatermark(ctx, 1218, 148, 0.92);
+      drawSatelliteDishWatermark(ctx, 175, 270, false);
+      drawSatelliteDishWatermark(ctx, 1225, 270, true);
+      ctx.restore();
+    }
+
+    function drawCornerRibbonsAndGoldFrame(ctx, W, H) {
+      // Layered navy and blue corner geometry
+      const drawCorner = (sx, sy) => {
+        ctx.save();
+        if (sx < 0) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+        if (sy < 0) { ctx.translate(0, H); ctx.scale(1, -1); }
+
+        ctx.fillStyle = '#0F2A4D';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(290, 0); ctx.lineTo(0, 210); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = '#1D5488';
+        ctx.beginPath(); ctx.moveTo(290, 0); ctx.lineTo(395, 0); ctx.lineTo(0, 285); ctx.lineTo(0, 210); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = '#4B86BA';
+        ctx.beginPath(); ctx.moveTo(200, 0); ctx.lineTo(290, 0); ctx.lineTo(0, 210); ctx.lineTo(0, 145); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+        ctx.beginPath(); ctx.moveTo(395, 0); ctx.lineTo(445, 0); ctx.lineTo(0, 322); ctx.lineTo(0, 285); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      };
+
+      drawCorner(1, 1);
+      drawCorner(-1, 1);
+      drawCorner(1, -1);
+      drawCorner(-1, -1);
+
+      // Inner crisp white panel
+      ctx.save();
+      ctx.fillStyle = '#F9FBFD';
+      ctx.beginPath();
+      ctx.moveTo(155, 28); ctx.lineTo(W - 155, 28);
+      ctx.lineTo(W - 28, 125); ctx.lineTo(W - 28, H - 125);
+      ctx.lineTo(W - 155, H - 28); ctx.lineTo(155, H - 28);
+      ctx.lineTo(28, H - 125); ctx.lineTo(28, 125);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Double gold chamfered border lines
+      const drawChamfer = (inset, stroke, width) => {
+        ctx.save();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(inset + 100, inset);
+        ctx.lineTo(W - inset - 100, inset);
+        ctx.lineTo(W - inset, inset + 76);
+        ctx.lineTo(W - inset, H - inset - 76);
+        ctx.lineTo(W - inset - 100, H - inset);
+        ctx.lineTo(inset + 100, H - inset);
+        ctx.lineTo(inset, H - inset - 76);
+        ctx.lineTo(inset, inset + 76);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawChamfer(42, '#C29A45', 2.6);
+      drawChamfer(54, '#D6B668', 1.6);
+
+      // Rectangular outer hairline gold frame
+      ctx.save();
+      ctx.strokeStyle = '#C29A45';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(64, 52, W - 128, H - 104);
+      ctx.restore();
+
+      // Gold corner triangles
+      const drawGoldCorner = (x, y, dx, dy) => {
+        ctx.save();
+        ctx.fillStyle = '#D4AF37';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + dx * 38, y);
+        ctx.lineTo(x, y + dy * 38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+      drawGoldCorner(64, 52, 1, 1);
+      drawGoldCorner(W - 64, 52, -1, 1);
+      drawGoldCorner(64, H - 52, 1, -1);
+      drawGoldCorner(W - 64, H - 52, -1, -1);
+    }
+
+    function drawGoldRibbon(ctx, cx, y, width, height, label) {
+      const half = width / 2;
+      ctx.save();
+      // Folded ribbon tails
+      ctx.fillStyle = '#9D772B';
+      ctx.beginPath();
+      ctx.moveTo(cx - half - 26, y + 6);
+      ctx.lineTo(cx - half + 10, y + 6);
+      ctx.lineTo(cx - half + 10, y + height + 6);
+      ctx.lineTo(cx - half - 26, y + height + 6);
+      ctx.lineTo(cx - half - 14, y + height / 2 + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(cx + half + 26, y + 6);
+      ctx.lineTo(cx + half - 10, y + 6);
+      ctx.lineTo(cx + half - 10, y + height + 6);
+      ctx.lineTo(cx + half + 26, y + height + 6);
+      ctx.lineTo(cx + half + 14, y + height / 2 + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main ribbon body
+      const grad = ctx.createLinearGradient(cx - half, y, cx + half, y);
+      grad.addColorStop(0, '#DFBE6F');
+      grad.addColorStop(0.5, '#C59A43');
+      grad.addColorStop(1, '#E6C97D');
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - half, y, width, height);
+      ctx.strokeStyle = '#9D772B';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(cx - half, y, width, height);
+
+      ctx.fillStyle = '#0F2A4D';
+      ctx.font = '800 22px Manrope, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, y + height / 2 + 1);
+      ctx.restore();
+    }
+
+    function drawSignatureBlock(ctx, cx, y, signerName, roleLabel, variant) {
+      ctx.save();
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      if (variant === 0) {
+        ctx.moveTo(cx - 82, y - 16);
+        ctx.bezierCurveTo(cx - 58, y - 54, cx - 32, y - 52, cx - 44, y - 18);
+        ctx.bezierCurveTo(cx - 26, y - 34, cx - 10, y - 38, cx - 2, y - 20);
+        ctx.bezierCurveTo(cx + 12, y - 48, cx + 28, y - 38, cx + 22, y - 18);
+        ctx.bezierCurveTo(cx + 38, y - 34, cx + 68, y - 28, cx + 78, y - 22);
+      } else {
+        ctx.moveTo(cx - 76, y - 18);
+        ctx.bezierCurveTo(cx - 54, y - 56, cx - 20, y - 50, cx - 34, y - 18);
+        ctx.bezierCurveTo(cx - 12, y - 38, cx + 8, y - 44, cx + 12, y - 18);
+        ctx.bezierCurveTo(cx + 30, y - 32, cx + 56, y - 26, cx + 74, y - 20);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 115, y);
+      ctx.lineTo(cx + 115, y);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F2A4D';
+      ctx.font = '700 22px Georgia, serif';
+      ctx.fillText(signerName, cx, y + 28);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '700 16px Manrope, sans-serif';
+      ctx.fillText(roleLabel, cx, y + 52);
+      ctx.restore();
+    }
+
+    async function renderCertificateToDataUrl({
+      titleText,
+      recipientName,
+      collegeLine,
+      bodyLine1,
+      bodyLine2,
+      certId,
+      dateStr
+    }) {
+      const logoImg = await loadCertificateLogo();
+      const W = 1400;
+      const H = 990;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#F8FAFD';
+      ctx.fillRect(0, 0, W, H);
+
+      drawCornerRibbonsAndGoldFrame(ctx, W, H);
+      drawCircuitTraces(ctx);
+
+      // Center radial glow behind emblem & text
+      const centerGlow = ctx.createRadialGradient(W / 2, 480, 40, W / 2, 480, 520);
+      centerGlow.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+      centerGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = centerGlow;
+      ctx.fillRect(160, 120, W - 320, H - 240);
+
+      // Top college logo
+      if (logoImg) {
+        ctx.save();
+        const logoSize = 112;
+        ctx.drawImage(logoImg, W / 2 - logoSize / 2, 24, logoSize, logoSize);
+        ctx.restore();
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F2A4D';
+      ctx.font = '700 36px Georgia, "Times New Roman", serif';
+      ctx.fillText('ANNAPOORANA ENGINEERING COLLEGE', W / 2, 174);
+
+      // (AUTONOMOUS) with flanking lines
+      ctx.font = '700 20px Georgia, serif';
+      ctx.fillText('(AUTONOMOUS)', W / 2, 206);
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(485, 198); ctx.lineTo(605, 198);
+      ctx.moveTo(485, 204); ctx.lineTo(605, 204);
+      ctx.moveTo(795, 198); ctx.lineTo(915, 198);
+      ctx.moveTo(795, 204); ctx.lineTo(915, 204);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '600 22px Manrope, sans-serif';
+      ctx.fillText('Salem - 636 308', W / 2, 236);
+
+      ctx.fillStyle = '#0F2A4D';
+      ctx.font = '800 21px Manrope, sans-serif';
+      ctx.fillText('DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING', W / 2, 272);
+
+      // Gold Ribbon Banner
+      drawGoldRibbon(ctx, W / 2, 294, 590, 42, 'NATIONAL LEVEL TECHNICAL SYMPOSIUM');
+
+      // Stylized FELECIAN 2K27 mark + swooshes
+      ctx.save();
+      ctx.fillStyle = '#1E2A6E';
+      ctx.font = 'italic 800 48px Manrope, sans-serif';
+      ctx.fillText('FELECIAN', W / 2 - 4, 384);
+      ctx.font = 'italic 800 28px Manrope, sans-serif';
+      ctx.fillText('2K27', W / 2 + 8, 414);
+      ctx.strokeStyle = '#6D5BD0';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 115, 404);
+      ctx.quadraticCurveTo(W / 2 - 155, 396, W / 2 - 42, 416);
+      ctx.moveTo(W / 2 + 54, 414);
+      ctx.quadraticCurveTo(W / 2 + 168, 394, W / 2 + 132, 360);
+      ctx.stroke();
+      ctx.restore();
+
+      // Gold Certificate Heading + ornamental flourish
+      ctx.fillStyle = '#A67C2E';
+      ctx.font = '700 35px Georgia, "Times New Roman", serif';
+      ctx.fillText(titleText, W / 2, 466);
+
+      ctx.save();
+      ctx.strokeStyle = '#C29A45';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 135, 484);
+      ctx.bezierCurveTo(W / 2 - 80, 474, W / 2 - 35, 494, W / 2, 484);
+      ctx.bezierCurveTo(W / 2 + 35, 494, W / 2 + 80, 474, W / 2 + 135, 484);
+      ctx.stroke();
+      ctx.restore();
+
+      // Certification Body
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 19px Manrope, sans-serif';
+      ctx.fillText('THIS IS TO CERTIFY THAT', W / 2, 526);
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(212, 175, 55, 0.45)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#0F2A4D';
+      ctx.font = '700 50px Georgia, "Times New Roman", serif';
+      ctx.fillText(String(recipientName || '').toUpperCase(), W / 2, 586);
+      ctx.restore();
+
+      if (collegeLine) {
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 18px Manrope, sans-serif';
+        ctx.fillText(collegeLine, W / 2, 622);
+      }
+
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '700 19px Manrope, sans-serif';
+      ctx.fillText(bodyLine1, W / 2, 658);
+      ctx.font = '600 18px Manrope, sans-serif';
+      ctx.fillText(bodyLine2, W / 2, 686);
+
+      // Signatures
+      drawSignatureBlock(ctx, 430, 816, 'Dr. A. Anbuchezian', 'CONVENOR', 0);
+      drawSignatureBlock(ctx, 970, 816, 'Dr. D. Ramesh', 'CO-CONVENOR', 1);
+
+      // Footer strip
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '700 16px Manrope, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`DATE: ${dateStr}`, 132, 916);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F2A4D';
+      ctx.font = '800 19px Manrope, sans-serif';
+      ctx.fillText('ACHIEVE  •  EXCEL  •  COMPETE', W / 2, 922);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#1E293B';
+      ctx.font = '700 16px Manrope, sans-serif';
+      ctx.fillText(`CERTIFICATE ID: ${certId}`, W - 132, 916);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    async function downloadParticipantCertificate(passData) {
       const names = (passData.participantNames && passData.participantNames.length)
         ? passData.participantNames
         : [passData.name];
+      const dateStr = (passData.checkedInAt || passData.paidAt || EVENT_DATE || '').slice(0, 10) || '2027-02-19';
+      const collegeLine = passData.college
+        ? `OF ${String(passData.college).toUpperCase()}${passData.department ? ` (${String(passData.department).toUpperCase()})` : ''}`
+        : '';
+      const eventsShort = (passData.selectedEvents || []).join(' • ').slice(0, 74);
 
-      names.forEach((personName, idx) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1400;
-        canvas.height = 990;
-        const ctx = canvas.getContext('2d');
-
-        // Background & double border
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, 1400, 990);
-        ctx.strokeStyle = '#0891b2';
-        ctx.lineWidth = 14;
-        ctx.strokeRect(36, 36, 1328, 918);
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(58, 58, 1284, 874);
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#0891b2';
-        ctx.font = '700 26px sans-serif';
-        ctx.fillText('ANNAPOORANA ENGINEERING COLLEGE (AUTONOMOUS), SALEM', 700, 145);
-
-        ctx.fillStyle = '#475569';
-        ctx.font = '600 22px sans-serif';
-        ctx.fillText('DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING', 700, 185);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '800 58px sans-serif';
-        ctx.fillText('CERTIFICATE OF PARTICIPATION', 700, 290);
-
-        ctx.fillStyle = '#d97706';
-        ctx.font = '700 26px sans-serif';
-        ctx.fillText('FELECIAN-2K27 • NATIONAL LEVEL TECHNICAL SYMPOSIUM', 700, 342);
-
-        ctx.fillStyle = '#334155';
-        ctx.font = '400 26px sans-serif';
-        ctx.fillText('This is to certify that', 700, 435);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '800 46px sans-serif';
-        ctx.fillText(String(personName || '').toUpperCase(), 700, 505);
-
-        ctx.fillStyle = '#334155';
-        ctx.font = '500 26px sans-serif';
-        ctx.fillText(`of ${passData.college} (${passData.department || 'Engineering'})`, 700, 565);
-
-        ctx.fillText('actively participated in FELECIAN-2K27 events:', 700, 625);
-        ctx.fillStyle = '#0891b2';
-        ctx.font = '700 24px sans-serif';
-        ctx.fillText((passData.selectedEvents || []).join(' • ').slice(0, 88), 700, 672);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#475569';
-        ctx.font = '600 20px monospace';
-        ctx.fillText(`Pass ID: ${passData.registrationId}`, 110, 860);
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '700 22px sans-serif';
-        ctx.fillText('Dr. D. Ramesh (HOD / ECE)', 700, 845);
-        ctx.fillText('Dr. A. Anbuchezian (Principal)', 1110, 845);
+      for (let idx = 0; idx < names.length; idx++) {
+        const personName = names[idx];
+        const certId = `${passData.registrationId}-${idx + 1}`;
+        const dataUrl = await renderCertificateToDataUrl({
+          titleText: 'CERTIFICATE OF PARTICIPATION',
+          recipientName: personName,
+          collegeLine,
+          bodyLine1: 'HAS PARTICIPATED IN THE NATIONAL LEVEL TECHNICAL SYMPOSIUM FELECIAN 2K27',
+          bodyLine2: eventsShort
+            ? `EVENTS: ${eventsShort.toUpperCase()} • ORGANIZED BY DEPARTMENT OF ECE.`
+            : 'ORGANIZED BY THE DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING.',
+          certId,
+          dateStr
+        });
 
         const link = document.createElement('a');
-        link.download = `FELECIAN-2K27-Certificate-${passData.registrationId}-${idx + 1}.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.download = `FELECIAN-2K27-Certificate-${certId}.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
         link.click();
-      });
+        link.remove();
+      }
     }
 
     function renderSuccessPass(data) {
@@ -4745,74 +5134,32 @@
       applyLanguage(savedLang === 'ta' ? 'ta' : 'en');
     }
 
-    function downloadMeritCertificates(passData) {
+    async function downloadMeritCertificates(passData) {
       const awards = Array.isArray(passData.awards) ? passData.awards : [];
-      awards.forEach((award) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1400;
-        canvas.height = 990;
-        const ctx = canvas.getContext('2d');
+      const dateStr = (passData.checkedInAt || passData.paidAt || EVENT_DATE || '').slice(0, 10) || '2027-02-19';
+      const collegeLine = passData.college
+        ? `OF ${String(passData.college).toUpperCase()}${passData.department ? ` (${String(passData.department).toUpperCase()})` : ''}`
+        : '';
 
-        ctx.fillStyle = '#fffdf7';
-        ctx.fillRect(0, 0, 1400, 990);
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 16;
-        ctx.strokeRect(34, 34, 1332, 922);
-        ctx.strokeStyle = '#0891b2';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(58, 58, 1284, 874);
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#0891b2';
-        ctx.font = '700 26px sans-serif';
-        ctx.fillText('ANNAPOORANA ENGINEERING COLLEGE (AUTONOMOUS), SALEM', 700, 145);
-
-        ctx.fillStyle = '#475569';
-        ctx.font = '600 22px sans-serif';
-        ctx.fillText('DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING', 700, 185);
-
-        ctx.fillStyle = '#b45309';
-        ctx.font = '800 58px sans-serif';
-        ctx.fillText('CERTIFICATE OF MERIT', 700, 290);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '700 26px sans-serif';
-        ctx.fillText('FELECIAN-2K27 • NATIONAL LEVEL TECHNICAL SYMPOSIUM', 700, 342);
-
-        ctx.fillStyle = '#334155';
-        ctx.font = '400 26px sans-serif';
-        ctx.fillText('Proudly awarded to', 700, 425);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '800 46px sans-serif';
-        ctx.fillText(String(award.winnerName || passData.name || '').toUpperCase(), 700, 495);
-
-        ctx.fillStyle = '#334155';
-        ctx.font = '500 25px sans-serif';
-        ctx.fillText(`of ${passData.college} (${passData.department || 'Engineering'})`, 700, 550);
-
-        ctx.fillStyle = '#b45309';
-        ctx.font = '800 34px sans-serif';
-        ctx.fillText(`FOR SECURING ${String(award.position).toUpperCase()} PLACE IN ${String(award.eventName).toUpperCase()}`, 700, 625);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#475569';
-        ctx.font = '600 20px monospace';
-        ctx.fillText(`Pass ID: ${passData.registrationId}`, 110, 860);
-
-        ctx.textAlign = 'center';
-        ctx.font = '700 22px sans-serif';
-        ctx.fillStyle = '#0f172a';
-        ctx.fillText('Dr. D. Ramesh (HOD / ECE)', 700, 845);
-        ctx.fillText('Dr. A. Anbuchezian (Principal)', 1120, 845);
+      for (const award of awards) {
+        const certId = `${passData.registrationId}-${String(award.position).toUpperCase()}`;
+        const dataUrl = await renderCertificateToDataUrl({
+          titleText: 'CERTIFICATE OF MERIT',
+          recipientName: award.winnerName || passData.name,
+          collegeLine,
+          bodyLine1: `HAS SECURED ${String(award.position).toUpperCase()} PLACE IN ${String(award.eventName).toUpperCase()} AT FELECIAN 2K27`,
+          bodyLine2: 'ORGANIZED BY THE DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING.',
+          certId,
+          dateStr
+        });
 
         const a = document.createElement('a');
-        a.href = canvas.toDataURL('image/png');
+        a.href = dataUrl;
         a.download = `FELECIAN-2K27-Merit-${passData.registrationId}-${award.position}.png`;
         document.body.appendChild(a);
         a.click();
         a.remove();
-      });
+      }
     }
 
     init();
