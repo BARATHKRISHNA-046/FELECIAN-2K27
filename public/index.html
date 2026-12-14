@@ -1825,6 +1825,70 @@
       text-align: left;
     }
 
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.3rem 0.62rem;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 30px;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .lang-btn.is-active {
+      background: #ffffff;
+      color: var(--cyan);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: 1.15rem;
+    }
+
+    .showcase-card {
+      background-color: var(--bg-card);
+      background-image: var(--glass-sheen);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 1.3rem;
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .showcase-role {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--pink);
+      margin-bottom: 0.35rem;
+    }
+
+    .showcase-name {
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      color: var(--text-main);
+      margin: 0 0 0.25rem;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -2246,14 +2310,18 @@
           </span>
         </a>
         <nav class="nav-links" aria-label="Main navigation">
-          <a href="#events">Events</a>
-          <a href="#timeline">Timeline</a>
-          <a href="#schedule">Fee &amp; Food</a>
-          <a href="#results">Results</a>
-          <a href="#faq">FAQ</a>
-          <a href="#coordinators">Coordinators</a>
-          <button type="button" id="open-lookup-nav" class="nav-link-btn">Find My Pass</button>
-          <a href="#register" class="nav-cta">Register Now</a>
+          <a href="#events" data-i18n="nav_events">Events</a>
+          <a href="#timeline" data-i18n="nav_timeline">Timeline</a>
+          <a href="#schedule" data-i18n="nav_schedule">Fee &amp; Food</a>
+          <a href="#results" data-i18n="nav_results">Results</a>
+          <a href="#faq" data-i18n="nav_faq">FAQ</a>
+          <a href="#coordinators" data-i18n="nav_coords">Coordinators</a>
+          <div class="lang-switch" role="group" aria-label="Language switch">
+            <button type="button" class="lang-btn is-active" data-lang-btn="en">EN</button>
+            <button type="button" class="lang-btn" data-lang-btn="ta">தமிழ்</button>
+          </div>
+          <button type="button" id="open-lookup-nav" class="nav-link-btn" data-i18n="nav_lookup">Find My Pass</button>
+          <a href="#register" class="nav-cta" data-i18n="nav_register">Register Now</a>
         </nav>
         <button
           type="button"
@@ -2278,17 +2346,17 @@
       <section class="hero">
         <div class="container hero-grid">
           <div>
-            <div class="eyebrow">Department of ECE &bull; Annapoorana Engineering College, Salem</div>
+            <div class="eyebrow" data-i18n="hero_eyebrow">Department of ECE &bull; Annapoorana Engineering College, Salem</div>
             <h1 class="hero-title" data-text="FELECIAN-2K27">FELECIAN-2K27</h1>
-            <p class="hero-sub">
+            <p class="hero-sub" data-i18n="hero_sub">
               National Level Technical Symposium powered by signals, silicon, and innovation.
               Register online, scan the UPI QR code with any UPI app (zero extra fees), and get your registration ID and food tokens.
             </p>
             <div class="hero-actions">
-              <a href="#register" class="btn btn-primary">Register &amp; Pay (Rs 250 / head)</a>
-              <a href="#events" class="btn btn-secondary">Explore 8 Events</a>
-              <button type="button" id="open-lookup-hero" class="btn btn-secondary">Find / Print Pass</button>
-              <button type="button" id="hero-calendar-btn" class="btn btn-secondary">Add to Calendar</button>
+              <a href="#register" class="btn btn-primary" data-i18n="hero_cta_reg">Register &amp; Pay (Rs 250 / head)</a>
+              <a href="#events" class="btn btn-secondary" data-i18n="hero_cta_events">Explore 8 Events</a>
+              <button type="button" id="open-lookup-hero" class="btn btn-secondary" data-i18n="hero_cta_lookup">Find / Print Pass</button>
+              <button type="button" id="hero-calendar-btn" class="btn btn-secondary" data-i18n="hero_cta_cal">Add to Calendar</button>
             </div>
             <div class="countdown-card" aria-label="Countdown to symposium">
               <div class="countdown-label" id="countdown-heading">Countdown to Symposium</div>
@@ -2317,9 +2385,9 @@
       <section id="events">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Symposium Lineup</div>
-            <h2 class="section-title">Technical &amp; Non-Technical Events</h2>
-            <p class="section-desc">
+            <div class="section-kicker" data-i18n="events_kicker">Symposium Lineup</div>
+            <h2 class="section-title" data-i18n="events_title">Technical &amp; Non-Technical Events</h2>
+            <p class="section-desc" data-i18n="events_desc">
               Events 1 to 5 are technical; events 6 to 8 are non-technical. Click any card to pre-select it in your registration form.
             </p>
           </div>
@@ -2433,9 +2501,9 @@
       <section id="register">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Online Registration</div>
-            <h2 class="section-title">Register &amp; Pay Online</h2>
-            <p class="section-desc">
+            <div class="section-kicker" data-i18n="reg_kicker">Online Registration</div>
+            <h2 class="section-title" data-i18n="reg_title">Register &amp; Pay Online</h2>
+            <p class="section-desc" data-i18n="reg_desc">
               Fill in your details below. Total updates automatically. Duplicate registrations using the same email or WhatsApp number are blocked.
             </p>
           </div>
@@ -2749,6 +2817,20 @@
         </div>
       </section>
 
+      <!-- Patronage, Chief Guest & Partners Showcase -->
+      <section id="showcase">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker" data-i18n="showcase_kicker">Patronage &amp; Partners</div>
+            <h2 class="section-title" data-i18n="showcase_title">Leadership, Keynote &amp; Sponsors</h2>
+            <p class="section-desc" data-i18n="showcase_desc">
+              Hosted by the Department of Electronics &amp; Communication Engineering with institutional patronage and technical partners.
+            </p>
+          </div>
+          <div id="showcase-grid" class="showcase-grid"></div>
+        </div>
+      </section>
+
       <!-- FAQ & Directions Section -->
       <section id="faq">
         <div class="container">
@@ -2862,7 +2944,13 @@
             <img src="/aec-logo.jpg" alt="" class="brand-logo" style="width:34px;height:34px;">
             <span>FELECIAN-2K27</span>
           </div>
-          <button type="button" id="mobile-drawer-close" class="dialog-close-btn" aria-label="Close menu" autofocus>✕</button>
+          <div style="display:flex;align-items:center;gap:0.45rem;">
+            <div class="lang-switch" role="group" aria-label="Language switch">
+              <button type="button" class="lang-btn is-active" data-lang-btn="en">EN</button>
+              <button type="button" class="lang-btn" data-lang-btn="ta">தமிழ்</button>
+            </div>
+            <button type="button" id="mobile-drawer-close" class="dialog-close-btn" aria-label="Close menu" autofocus>✕</button>
+          </div>
         </div>
         <ul class="drawer-nav-list">
           <li><a href="#events" class="drawer-link" data-drawer-close>Events (8) <span>&rarr;</span></a></li>
@@ -3002,6 +3090,78 @@
       { meal: 'Snacks / Tea', time: 'To be confirmed', menu: 'To be confirmed', location: 'To be confirmed' },
       { meal: 'Lunch', time: 'To be confirmed', menu: 'To be confirmed', location: 'To be confirmed' }
     ];
+    const SHOWCASE_CARDS = [
+      { role: 'Chief Patron & Convenor', title: 'Dr. A. Anbuchezian', subtitle: 'Principal, Annapoorana Engineering College, Salem' },
+      { role: 'Co-Convenor', title: 'Dr. D. Ramesh', subtitle: 'Head of Department — Electronics & Communication Engineering' },
+      { role: 'Keynote / Chief Guest', title: 'Industry Keynote Session', subtitle: 'Embedded AI, VLSI & Next-Gen 6G Communications (To be announced)' },
+      { role: 'Department & Technical Partners', title: 'AEC ECE Innovation Cell', subtitle: 'IEEE / IETE Student Forum & Symposium Sponsors' }
+    ];
+
+    const I18N = {
+      en: {
+        nav_events: 'Events',
+        nav_timeline: 'Timeline',
+        nav_schedule: 'Fee & Food',
+        nav_results: 'Results',
+        nav_faq: 'FAQ',
+        nav_coords: 'Coordinators',
+        nav_lookup: 'Find My Pass',
+        nav_register: 'Register Now',
+        hero_eyebrow: 'Department of ECE • Annapoorana Engineering College, Salem',
+        hero_sub: 'National Level Technical Symposium powered by signals, silicon, and innovation. Register online, scan the UPI QR code with any UPI app (zero extra fees), and get your registration ID and food tokens.',
+        hero_cta_reg: 'Register & Pay (Rs 250 / head)',
+        hero_cta_events: 'Explore 8 Events',
+        hero_cta_lookup: 'Find / Print Pass',
+        hero_cta_cal: 'Add to Calendar',
+        events_kicker: 'Symposium Lineup',
+        events_title: 'Technical & Non-Technical Events',
+        events_desc: 'Events 1 to 5 are technical; events 6 to 8 are non-technical. Click any card to pre-select it in your registration form.',
+        reg_kicker: 'Online Registration',
+        reg_title: 'Register & Pay Online',
+        reg_desc: 'Fill in your details below. Total updates automatically. Duplicate registrations using the same email or WhatsApp number are blocked.',
+        showcase_kicker: 'Patronage & Partners',
+        showcase_title: 'Leadership, Keynote & Sponsors',
+        showcase_desc: 'Hosted by the Department of Electronics & Communication Engineering with institutional patronage and technical partners.'
+      },
+      ta: {
+        nav_events: 'போட்டிகள்',
+        nav_timeline: 'நிகழ்ச்சி நிரல்',
+        nav_schedule: 'கட்டணம் & உணவு',
+        nav_results: 'முடிவுகள்',
+        nav_faq: 'கேள்விகள்',
+        nav_coords: 'ஒருங்கிணைப்பாளர்கள்',
+        nav_lookup: 'என் பாஸ்',
+        nav_register: 'பதிவு செய்க',
+        hero_eyebrow: 'மின்னணு மற்றும் தொடர்பு பொறியியல் துறை • அன்னபூரணா பொறியியல் கல்லூரி, சேலம்',
+        hero_sub: 'சிக்னல்கள், சிலிக்கான் மற்றும் புதுமையால் இயக்கப்படும் தேசிய அளவிலான தொழில்நுட்ப கருத்தரங்கு. ஆன்லைனில் பதிவு செய்து UPI QR மூலம் கட்டணம் செலுத்தி உடனடி பதிவு எண் மற்றும் உணவு டோக்கன்களைப் பெறுங்கள்.',
+        hero_cta_reg: 'பதிவு & கட்டணம் (ரூ. 250 / நபர்)',
+        hero_cta_events: '8 போட்டிகளைப் பார்க்க',
+        hero_cta_lookup: 'பாஸ் தேடுக / அச்சிடுக',
+        hero_cta_cal: 'காலண்டரில் சேர்',
+        events_kicker: 'போட்டி வரிசை',
+        events_title: 'தொழில்நுட்பம் & பிற போட்டிகள்',
+        events_desc: 'போட்டிகள் 1 முதல் 5 தொழில்நுட்பப் போட்டிகள்; 6 முதல் 8 பிற போட்டிகள். பதிவுப் படிவத்தில் சேர்க்க எந்த அட்டையையும் கிளிக் செய்யவும்.',
+        reg_kicker: 'ஆன்லைன் பதிவு',
+        reg_title: 'பதிவு & ஆன்லைன் கட்டணம்',
+        reg_desc: 'கீழே உங்கள் விவரங்களை உள்ளிடவும். மொத்தத் தொகை தானாக மாறும். ஒரே மின்னஞ்சல் அல்லது வாட்ஸ்அப் எண்ணில் இரட்டைப் பதிவு அனுமதிக்கப்படாது.',
+        showcase_kicker: 'தலைமை & கூட்டாளர்கள்',
+        showcase_title: 'நிர்வாகம், சிறப்பு விருந்தினர் & ஆதரவாளர்கள்',
+        showcase_desc: 'மின்னணு மற்றும் தொடர்பு பொறியியல் துறை சார்பில் கல்லூரி நிர்வாகம் மற்றும் தொழில்நுட்பக் கூட்டாளர்களுடன் நடத்தப்படுகிறது.'
+      }
+    };
+
+    function applyLanguage(lang) {
+      const dict = I18N[lang] || I18N.en;
+      document.documentElement.lang = lang === 'ta' ? 'ta' : 'en';
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-lang-btn') === lang);
+      });
+      try { localStorage.setItem('felecian_lang', lang); } catch {}
+    }
 
     // =========================================================================
     // STATE & DOM REFERENCES
@@ -3044,6 +3204,17 @@
           <td>${escapeHtml(row.location)}</td>
         </tr>
       `).join('');
+
+      const showcaseGrid = document.getElementById('showcase-grid');
+      if (showcaseGrid) {
+        showcaseGrid.innerHTML = SHOWCASE_CARDS.map((item) => `
+          <article class="showcase-card">
+            <div class="showcase-role">${escapeHtml(item.role)}</div>
+            <h3 class="showcase-name">${escapeHtml(item.title)}</h3>
+            <p class="hint" style="margin:0;">${escapeHtml(item.subtitle)}</p>
+          </article>
+        `).join('');
+      }
 
       const coordCol = document.getElementById('student-coordinators-col');
       const coordList = document.getElementById('student-coordinators-list');
@@ -4565,6 +4736,13 @@
       renderParticipantInputs();
       updateSummary();
       loadPublicResults();
+
+      document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => applyLanguage(btn.getAttribute('data-lang-btn')));
+      });
+      let savedLang = 'en';
+      try { savedLang = localStorage.getItem('felecian_lang') || 'en'; } catch {}
+      applyLanguage(savedLang === 'ta' ? 'ta' : 'en');
     }
 
     function downloadMeritCertificates(passData) {

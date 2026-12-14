@@ -294,6 +294,52 @@
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: var(--cyan); }
     .sub-text { font-size: 0.8rem; color: var(--muted); }
 
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 0.85rem;
+    }
+
+    .analytics-box {
+      background: rgba(255, 255, 255, 0.54);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 0.95rem 1rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .analytics-box h3 {
+      font-size: 0.85rem;
+      color: var(--text);
+      margin-bottom: 0.65rem;
+    }
+
+    .bar-row {
+      margin-bottom: 0.55rem;
+    }
+
+    .bar-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), #38bdf8);
+    }
+
     .btn-emerald { background: var(--emerald); color: #ffffff; }
     .btn-danger { background: #dc2626; color: #ffffff; }
     .btn-sm {
@@ -580,6 +626,27 @@
       <section class="card">
         <h2 style="font-size:1rem;color:var(--cyan);">Event-wise Registration Count</h2>
         <div class="events-counts" id="event-counts-grid"></div>
+      </section>
+
+      <section class="card" id="analytics-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <h2 style="font-size:1rem;color:var(--cyan);margin:0;">College, Department &amp; Food Forecast Analytics</h2>
+          <span class="sub-text" id="food-forecast-pill">Food order target (+10% buffer): 0</span>
+        </div>
+        <div class="analytics-grid">
+          <div class="analytics-box">
+            <h3>Top Colleges (by Participants)</h3>
+            <div id="analytics-colleges"><span class="sub-text">No registrations yet.</span></div>
+          </div>
+          <div class="analytics-box">
+            <h3>Department Breakdown</h3>
+            <div id="analytics-depts"><span class="sub-text">No registrations yet.</span></div>
+          </div>
+          <div class="analytics-box">
+            <h3>Hospitality &amp; Gender Split</h3>
+            <div id="analytics-hospitality"><span class="sub-text">No registrations yet.</span></div>
+          </div>
+        </div>
       </section>
 
       <section class="card">
@@ -895,6 +962,7 @@
 
         allRegistrations = data.registrations || [];
         renderTable();
+        renderAnalytics(data.totalParticipants || 0);
         loadAdminResults();
       } catch (err) {
         dashError.textContent = err.message || 'Unable to reach server.';
@@ -965,6 +1033,64 @@
           </tr>
         `;
       }).join('');
+    }
+
+    function renderAnalytics(totalParticipants) {
+      const foodBuffer = Math.ceil(totalParticipants * 1.1);
+      const forecastEl = document.getElementById('food-forecast-pill');
+      if (forecastEl) {
+        forecastEl.textContent = `Food order target (${totalParticipants} tokens + 10% buffer): ${foodBuffer} plates`;
+      }
+
+      const collegeMap = new Map();
+      const deptMap = new Map();
+      const genderMap = { Male: 0, Female: 0, Other: 0 };
+
+      for (const r of allRegistrations) {
+        const persons = Number(r.persons || 1);
+        const colName = String(r.college || 'Unspecified').trim();
+        collegeMap.set(colName, (collegeMap.get(colName) || 0) + persons);
+
+        const deptName = String(r.department || 'Other').trim().toUpperCase();
+        deptMap.set(deptName, (deptMap.get(deptName) || 0) + persons);
+
+        const pGenders = Array.isArray(r.participantGenders) && r.participantGenders.length
+          ? r.participantGenders
+          : [r.gender || 'Other'];
+        for (const g of pGenders) {
+          const key = g === 'Male' || g === 'Female' ? g : 'Other';
+          genderMap[key] += 1;
+        }
+      }
+
+      const renderBars = (elId, entries, gradient) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!entries.length) {
+          el.innerHTML = '<span class="sub-text">No registrations yet.</span>';
+          return;
+        }
+        const maxVal = Math.max(1, ...entries.map(([, v]) => v));
+        el.innerHTML = entries.slice(0, 6).map(([label, val]) => `
+          <div class="bar-row">
+            <div class="bar-label-row">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:75%;">${escapeHtml(label)}</span>
+              <strong>${val}</strong>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${Math.round((val / maxVal) * 100)}%;background:${gradient};"></div>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      const topColleges = [...collegeMap.entries()].sort((a, b) => b[1] - a[1]);
+      const topDepts = [...deptMap.entries()].sort((a, b) => b[1] - a[1]);
+      const genderEntries = Object.entries(genderMap).filter(([, v]) => v > 0);
+
+      renderBars('analytics-colleges', topColleges, 'linear-gradient(90deg, #0891b2, #38bdf8)');
+      renderBars('analytics-depts', topDepts, 'linear-gradient(90deg, #db2777, #f472b6)');
+      renderBars('analytics-hospitality', genderEntries, 'linear-gradient(90deg, #d97706, #fbbf24)');
     }
 
     function renderTable() {
