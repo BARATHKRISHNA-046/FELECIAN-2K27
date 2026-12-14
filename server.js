@@ -8,7 +8,7 @@ const nodemailer = require('nodemailer');
 const QRCode = require('qrcode');
 const { initializeApp, getApps, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const { renderIdCardPngBuffer } = require('./lib/idCard');
+const { renderIdCardPngBuffer, computeAvatarSeed } = require('./lib/idCard');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -429,14 +429,22 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
         : `cid:idcard${i}`;
 
       try {
+        const avatarSeed = computeAvatarSeed({
+          registrationId: registration.registrationId,
+          personIndex: personNum,
+          email: registration.email,
+          name: personName
+        });
         const cardBuf = await renderIdCardPngBuffer({
           registrationId: registration.registrationId,
           personName,
+          email: registration.email,
           gender: personGender,
           college: registration.college,
           selectedEvents: registration.selectedEvents,
           qrValue: registration.registrationId,
-          variantIndex: i
+          personNumber: personNum,
+          avatarSeed
         });
         // Attach ID card as a real downloadable PNG attachment (Gmail shows it in the attachment bar)
         attachments.push({
@@ -1298,17 +1306,25 @@ app.get('/api/id-card/:regId', async (req, res) => {
   const personGender = genders[idx] || match.gender || 'Other';
 
   try {
+    const avatarSeed = computeAvatarSeed({
+      registrationId: match.registrationId,
+      personIndex: idx + 1,
+      email: match.email,
+      name: personName
+    });
     const pngBuffer = await renderIdCardPngBuffer({
       registrationId: match.registrationId,
       personName,
+      email: match.email,
       gender: personGender,
       college: match.college,
       selectedEvents: match.selectedEvents,
       qrValue: match.registrationId,
-      variantIndex: idx
+      personNumber: idx + 1,
+      avatarSeed
     });
     res.setHeader('Content-Type', 'image/png');
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'no-store');
     if (String(req.query.download || '') === '1') {
       res.setHeader('Content-Disposition', `attachment; filename="FELECIAN-2K27-ID-${match.registrationId}-${idx + 1}.png"`);
     }
