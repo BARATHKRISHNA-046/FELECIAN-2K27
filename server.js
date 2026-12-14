@@ -164,7 +164,9 @@ const EVENTS = [
 
 const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp' : __dirname);
 const DATA_FILE = process.env.DATA_FILE || path.join(DATA_DIR, 'registrations.json');
+const RESULTS_FILE = path.join(DATA_DIR, 'results.json');
 const FIRESTORE_COLLECTION = process.env.FIRESTORE_COLLECTION || 'registrations';
+const FIRESTORE_SETTINGS_COLLECTION = 'settings';
 
 // ============================================================================
 // STORAGE HELPERS (Firebase Firestore when configured, else atomic JSON file)
@@ -256,6 +258,61 @@ async function saveRegistration(record) {
     records[idx] = record;
   }
   saveJsonRegistrations(records);
+}
+
+async function loadEventResults() {
+  const db = getFirestoreDb();
+  if (db) {
+    const snap = await db.collection(FIRESTORE_SETTINGS_COLLECTION).doc('event_results').get();
+    const data = snap.exists ? snap.data() : null;
+    return (data && typeof data.byEvent === 'object' && data.byEvent) ? data.byEvent : {};
+  }
+  try {
+    if (!fs.existsSync(RESULTS_FILE)) return {};
+    const raw = fs.readFileSync(RESULTS_FILE, 'utf8').trim();
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (err) {
+    console.error('Failed to read results.json:', err);
+    return {};
+  }
+}
+
+async function saveEventResults(byEvent) {
+  const db = getFirestoreDb();
+  if (db) {
+    await db.collection(FIRESTORE_SETTINGS_COLLECTION).doc('event_results').set({
+      byEvent,
+      updatedAt: new Date().toISOString()
+    });
+    return;
+  }
+  fs.mkdirSync(path.dirname(RESULTS_FILE), { recursive: true });
+  const tmpFile = `${RESULTS_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(byEvent, null, 2), 'utf8');
+  fs.renameSync(tmpFile, RESULTS_FILE);
+}
+
+function getAwardsForRegistration(registrationId, byEvent) {
+  const regUpper = String(registrationId || '').trim().toUpperCase();
+  if (!regUpper || !byEvent || typeof byEvent !== 'object') return [];
+  const awards = [];
+  for (const evt of EVENTS) {
+    const entry = byEvent[evt.name];
+    if (!entry || !Array.isArray(entry.winners)) continue;
+    for (const w of entry.winners) {
+      if (String(w.registrationId || '').trim().toUpperCase() === regUpper && w.winnerName) {
+        awards.push({
+          eventName: evt.name,
+          eventType: evt.type,
+          position: w.position,
+          winnerName: w.winnerName
+        });
+      }
+    }
+  }
+  return awards;
 }
 
 // ============================================================================
@@ -1226,6 +1283,8 @@ app.post('/api/lookup-pass', async (req, res) => {
   );
 
   if (match) {
+    const resultsByEvent = await loadEventResults();
+    const awards = getAwardsForRegistration(match.registrationId, resultsByEvent);
     return res.json({
       verified: true,
       registrationId: match.registrationId,
@@ -1246,6 +1305,7 @@ app.post('/api/lookup-pass', async (req, res) => {
       foodTokens: match.foodTokens,
       checkedInAt: match.checkedInAt || null,
       paidAt: match.paidAt,
+      awards,
       emailSent: false
     });
   }
@@ -1847,6 +1907,98 @@ app.post('/api/admin/serve', requireAdminKey, async (req, res) => {
     meal,
     servedAt: now,
     summary: computeFoodSummary(records)
+  });
+});
+
+// ============================================================================
+// LIVE EVENT RESULTS ROUTES
+// ============================================================================
+app.get('/api/results', async (req, res) => {
+  try {
+    const byEvent = await loadEventResults();
+    const results = EVENTS.map((evt) => {
+      const entry = byEvent[evt.name];
+      const winners = entry && Array.isArray(entry.winners)
+        ? entry.winners.filter((w) => String(w.winnerName || '').trim())
+        : [];
+      return {
+        no: evt.no,
+        eventName: evt.name,
+        eventType: evt.type,
+        category: evt.category,
+        updatedAt: (entry && entry.updatedAt) || null,
+        winners
+      };
+    });
+    res.json({ results });
+  } catch (err) {
+    console.error('Failed to load results:', err);
+    res.status(500).json({ error: 'Unable to load event results.' });
+  }
+});
+
+app.post('/api/admin/results', requireAdminKey, async (req, res) => {
+  const eventName = String((req.body && req.body.eventName) || '').trim();
+  const validEvent = EVENTS.find((e) => e.name === eventName);
+  if (!validEvent) {
+    return res.status(400).json({ ok: false, error: 'Select a valid symposium event.' });
+  }
+
+  const clear = Boolean(req.body && req.body.clear);
+  const byEvent = await loadEventResults();
+
+  if (clear) {
+    delete byEvent[validEvent.name];
+    await saveEventResults(byEvent);
+    return res.json({ ok: true, eventName: validEvent.name, cleared: true, results: byEvent });
+  }
+
+  const rawWinners = Array.isArray(req.body && req.body.winners) ? req.body.winners : [];
+  const allowedPositions = ['1st', '2nd', '3rd'];
+  const records = await loadRegistrations();
+  const paidByRegId = new Map(
+    records
+      .filter((r) => r.status === 'PAID' && r.registrationId)
+      .map((r) => [String(r.registrationId).toUpperCase(), r])
+  );
+
+  const normalizedWinners = [];
+  for (const pos of allowedPositions) {
+    const item = rawWinners.find((w) => String(w && w.position) === pos) || {};
+    const regId = String(item.registrationId || '').trim().toUpperCase();
+    const matchedReg = regId ? paidByRegId.get(regId) : null;
+    const winnerName = String(item.winnerName || (matchedReg ? matchedReg.name : '')).trim();
+    const college = String(item.college || (matchedReg ? matchedReg.college : '')).trim();
+
+    if (winnerName) {
+      normalizedWinners.push({
+        position: pos,
+        registrationId: regId,
+        winnerName,
+        college
+      });
+    }
+  }
+
+  if (normalizedWinners.length === 0) {
+    return res.status(400).json({
+      ok: false,
+      error: 'Enter at least one winner (1st, 2nd, or 3rd place) or click Clear Results.'
+    });
+  }
+
+  byEvent[validEvent.name] = {
+    eventName: validEvent.name,
+    updatedAt: new Date().toISOString(),
+    winners: normalizedWinners
+  };
+
+  await saveEventResults(byEvent);
+  return res.json({
+    ok: true,
+    eventName: validEvent.name,
+    entry: byEvent[validEvent.name],
+    results: byEvent
   });
 });
 

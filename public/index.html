@@ -1753,6 +1753,78 @@
       color: #155e75;
     }
 
+    .clash-banner {
+      margin-top: 0.75rem;
+      padding: 0.78rem 0.95rem;
+      border-radius: 14px;
+      background: rgba(254, 243, 199, 0.78);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(217, 119, 6, 0.45);
+      color: #92400e;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+      gap: 1.15rem;
+    }
+
+    .result-card {
+      background-color: var(--bg-card);
+      background-image: var(--glass-sheen);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 1.25rem;
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .winner-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.65rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      margin-top: 0.5rem;
+      font-size: 0.88rem;
+    }
+
+    .medal-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .medal-1st { background: linear-gradient(135deg, #fde047, #f59e0b); color: #451a03; }
+    .medal-2nd { background: linear-gradient(135deg, #f1f5f9, #cbd5e1); color: #0f172a; }
+    .medal-3rd { background: linear-gradient(135deg, #fed7aa, #d97706); color: #431407; }
+
+    .award-banner {
+      margin: 0.65rem 0 0.2rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(254, 243, 199, 0.9), rgba(253, 230, 138, 0.65));
+      border: 1px solid rgba(217, 119, 6, 0.45);
+      color: #78350f;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: left;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -2177,6 +2249,7 @@
           <a href="#events">Events</a>
           <a href="#timeline">Timeline</a>
           <a href="#schedule">Fee &amp; Food</a>
+          <a href="#results">Results</a>
           <a href="#faq">FAQ</a>
           <a href="#coordinators">Coordinators</a>
           <button type="button" id="open-lookup-nav" class="nav-link-btn">Find My Pass</button>
@@ -2215,6 +2288,7 @@
               <a href="#register" class="btn btn-primary">Register &amp; Pay (Rs 250 / head)</a>
               <a href="#events" class="btn btn-secondary">Explore 8 Events</a>
               <button type="button" id="open-lookup-hero" class="btn btn-secondary">Find / Print Pass</button>
+              <button type="button" id="hero-calendar-btn" class="btn btn-secondary">Add to Calendar</button>
             </div>
             <div class="countdown-card" aria-label="Countdown to symposium">
               <div class="countdown-label" id="countdown-heading">Countdown to Symposium</div>
@@ -2455,6 +2529,7 @@
                 <div class="ticket-holder-name" id="success-holder-name">PARTICIPANT</div>
 
                 <div class="ticket-details-list" id="success-meta"></div>
+                <div id="success-awards-wrap" class="award-banner hidden"></div>
               </div>
 
               <div id="id-cards-wrap" class="hidden">
@@ -2484,6 +2559,8 @@
               <div class="ticket-actions-wrap">
                 <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp hidden" id="join-whatsapp-group-btn">Join FELECIAN WhatsApp Group</a>
                 <button type="button" class="btn btn-primary" id="print-pass-btn">Print / Save Pass</button>
+                <button type="button" class="btn btn-secondary" id="pass-calendar-btn">Add Event to Calendar (.ics)</button>
+                <button type="button" class="btn btn-primary hidden" id="download-merit-btn" style="background:linear-gradient(180deg,#f59e0b,#d97706);">Download Merit Certificate</button>
                 <button type="button" class="btn btn-secondary" id="download-cert-btn" disabled title="Available after venue check-in">E-Certificate (After Check-In)</button>
                 <button type="button" class="btn btn-secondary" id="new-reg-btn">Register Another Team</button>
               </div>
@@ -2590,6 +2667,7 @@
                     <legend>Select Events <span class="req-star" aria-hidden="true">*</span></legend>
                     <span class="hint">Choose one or more events you plan to participate in.</span>
                     <div class="events-checklist" id="events-checklist"></div>
+                    <div id="clash-warning" class="clash-banner hidden" role="status" aria-live="polite"></div>
                     <div id="events-error" class="error-msg" style="margin-top:0.5rem;">Error: Select at least one event to continue.</div>
                   </fieldset>
                 </div>
@@ -2637,6 +2715,10 @@
                 <span>Events Selected</span>
                 <strong id="sum-events-count">0</strong>
               </div>
+              <div class="summary-row hidden" id="sum-clash-row">
+                <span>Schedule Check</span>
+                <strong id="sum-clash-badge" style="color:var(--amber);">Overlap</strong>
+              </div>
               <div class="summary-total">
                 <span>Total</span>
                 <span id="sum-total">Rs 250</span>
@@ -2648,6 +2730,25 @@
           </div>
         </div>
       </section>
+      <!-- Live Results & Winners Section -->
+      <section id="results">
+        <div class="container">
+          <div class="section-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;">
+            <div>
+              <div class="section-kicker">Symposium Podium</div>
+              <h2 class="section-title">Live Event Results &amp; Winners</h2>
+              <p class="section-desc">
+                Official 1st, 2nd, and 3rd place winners published by coordinators. Winning teams can download their Merit E-Certificate via Find My Pass.
+              </p>
+            </div>
+            <button type="button" id="refresh-public-results-btn" class="btn btn-secondary" style="min-height:42px;padding:0.45rem 1rem;font-size:0.88rem;">Refresh Results</button>
+          </div>
+          <div id="public-results-grid" class="results-grid">
+            <div class="result-card"><div class="hint">Loading results...</div></div>
+          </div>
+        </div>
+      </section>
+
       <!-- FAQ & Directions Section -->
       <section id="faq">
         <div class="container">
@@ -2696,13 +2797,16 @@
                 <li>Well-connected by Salem–Sankari highway buses (stop: Periyaseeragapadi / AEC).</li>
                 <li>Need quick help? Tap any student coordinator below to call or WhatsApp.</li>
               </ul>
-              <a
-                href="https://www.google.com/maps/search/?api=1&query=Annapoorana+Engineering+College+Salem"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-secondary"
-                style="width:100%;"
-              >Open Campus in Google Maps</a>
+              <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=Annapoorana+Engineering+College+Salem"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-secondary"
+                  style="flex:1;min-width:190px;"
+                >Open in Google Maps</a>
+                <button type="button" id="venue-calendar-btn" class="btn btn-primary" style="flex:1;min-width:170px;">Add to Calendar (.ics)</button>
+              </div>
             </div>
           </div>
         </div>
@@ -2764,6 +2868,7 @@
           <li><a href="#events" class="drawer-link" data-drawer-close>Events (8) <span>&rarr;</span></a></li>
           <li><a href="#timeline" class="drawer-link" data-drawer-close>Symposium Timeline <span>&rarr;</span></a></li>
           <li><a href="#schedule" class="drawer-link" data-drawer-close>Fee &amp; Food Plan <span>&rarr;</span></a></li>
+          <li><a href="#results" class="drawer-link" data-drawer-close>Live Results <span>&rarr;</span></a></li>
           <li><a href="#faq" class="drawer-link" data-drawer-close>FAQ &amp; Campus Map <span>&rarr;</span></a></li>
           <li><a href="#coordinators" class="drawer-link" data-drawer-close>Coordinators <span>&rarr;</span></a></li>
           <li><button type="button" id="mobile-lookup-btn" class="drawer-link">Find / Print My Pass <span>&rarr;</span></button></li>
@@ -3054,8 +3159,154 @@
         abstractWrap.classList.toggle('hidden', !needsAbstract);
       }
 
+      // Detect overlapping event timings
+      const clashes = findEventTimeClashes(selectedEvents);
+      const clashBanner = document.getElementById('clash-warning');
+      const sumClashRow = document.getElementById('sum-clash-row');
+      if (clashBanner) {
+        if (clashes.length > 0) {
+          const summaryPairs = clashes
+            .slice(0, 3)
+            .map((c) => `${c.a.name} (${c.a.time}) & ${c.b.name} (${c.b.time})`)
+            .join('; ');
+          const extra = clashes.length > 3 ? ` (+${clashes.length - 3} more)` : '';
+          clashBanner.innerHTML = `<strong>Schedule overlap notice:</strong> ${escapeHtml(summaryPairs)}${escapeHtml(extra)}. Solo participants can only attend one hall at a time; teams can split across events.`;
+          clashBanner.classList.remove('hidden');
+        } else {
+          clashBanner.classList.add('hidden');
+          clashBanner.textContent = '';
+        }
+      }
+      if (sumClashRow) {
+        sumClashRow.classList.toggle('hidden', clashes.length === 0);
+        if (clashes.length > 0) {
+          document.getElementById('sum-clash-badge').textContent = `${clashes.length} overlap${clashes.length > 1 ? 's' : ''}`;
+        }
+      }
+
       if (selectedEvents.length > 0) {
         eventsFieldsetWrap.classList.remove('has-error');
+      }
+    }
+
+    function parseTimeTokenToMinutes(token) {
+      const m = String(token || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!m) return null;
+      let hr = Number(m[1]);
+      const min = Number(m[2]);
+      const ampm = m[3].toUpperCase();
+      if (ampm === 'PM' && hr < 12) hr += 12;
+      if (ampm === 'AM' && hr === 12) hr = 0;
+      return hr * 60 + min;
+    }
+
+    function parseEventTimeRange(timeStr) {
+      const parts = String(timeStr || '').split(/[-–—]/);
+      if (parts.length !== 2) return null;
+      const start = parseTimeTokenToMinutes(parts[0]);
+      const end = parseTimeTokenToMinutes(parts[1]);
+      if (start == null || end == null) return null;
+      return { start, end };
+    }
+
+    function findEventTimeClashes(selectedNames) {
+      const selectedObjs = (appConfig.events || [])
+        .filter((e) => selectedNames.includes(e.name))
+        .map((e) => ({ ...e, range: parseEventTimeRange(e.time) }))
+        .filter((e) => e.range);
+      const clashes = [];
+      for (let i = 0; i < selectedObjs.length; i++) {
+        for (let j = i + 1; j < selectedObjs.length; j++) {
+          const a = selectedObjs[i];
+          const b = selectedObjs[j];
+          if (a.range.start < b.range.end && b.range.start < a.range.end) {
+            clashes.push({ a, b });
+          }
+        }
+      }
+      return clashes;
+    }
+
+    function downloadEventCalendar(passData = null) {
+      const summary = passData && passData.registrationId
+        ? `FELECIAN-2K27 (${passData.registrationId})`
+        : 'FELECIAN-2K27 National Level Technical Symposium';
+      const descLines = [
+        'Department of ECE, Annapoorana Engineering College, Salem',
+        'Reporting Desk: ECE Block Ground Floor from 8:45 AM',
+        passData && passData.registrationId ? `Pass ID: ${passData.registrationId}` : '',
+        passData && passData.selectedEvents ? `Events: ${passData.selectedEvents.join(', ')}` : '',
+        `Portal: ${window.location.origin}`
+      ].filter(Boolean).join('\\n');
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//FELECIAN-2K27//AEC ECE//EN',
+        'BEGIN:VEVENT',
+        `UID:felecian-2k27-${(passData && passData.registrationId) || 'symposium'}@aec-ece`,
+        'DTSTAMP:20261214T000000Z',
+        'DTSTART:20270219T033000Z',
+        'DTEND:20270219T110000Z',
+        `SUMMARY:${summary}`,
+        `LOCATION:${VENUE}`,
+        `DESCRIPTION:${descLines}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = passData && passData.registrationId ? `FELECIAN-2K27-${passData.registrationId}.ics` : 'FELECIAN-2K27.ics';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function loadPublicResults() {
+      const grid = document.getElementById('public-results-grid');
+      if (!grid) return;
+      try {
+        const res = await fetch('/api/results');
+        if (!res.ok) throw new Error('Failed');
+        const data = await res.json();
+        const published = (data.results || []).filter((r) => r.winners && r.winners.length > 0);
+        if (published.length === 0) {
+          grid.innerHTML = `
+            <div class="result-card" style="grid-column:1/-1;text-align:center;">
+              <strong style="color:var(--cyan);">Results will be announced live here on Symposium Day!</strong>
+              <p class="hint" style="margin:0.35rem 0 0;">Check back after each event wraps up to view 1st, 2nd, and 3rd place winners.</p>
+            </div>
+          `;
+          return;
+        }
+        grid.innerHTML = published.map((evt) => `
+          <article class="result-card">
+            <div class="event-top" style="margin-bottom:0.4rem;">
+              <span class="event-tag ${evt.category === 'Technical' ? 'tag-tech' : 'tag-nontech'}">${escapeHtml(evt.category)}</span>
+              <span class="event-no">#${String(evt.no).padStart(2, '0')}</span>
+            </div>
+            <h3 style="font-family:var(--font-heading);font-size:1rem;margin:0.25rem 0 0.15rem;">${escapeHtml(evt.eventName)}</h3>
+            <div class="event-type" style="margin-bottom:0.65rem;">${escapeHtml(evt.eventType)}</div>
+            ${evt.winners.map((w) => {
+              const medalClass = w.position === '1st' ? 'medal-1st' : (w.position === '2nd' ? 'medal-2nd' : 'medal-3rd');
+              return `
+                <div class="winner-row">
+                  <span class="medal-pill ${medalClass}">${escapeHtml(w.position)}</span>
+                  <div style="min-width:0;">
+                    <div style="font-weight:700;color:var(--text-main);">${escapeHtml(w.winnerName)}</div>
+                    ${(w.college || w.registrationId) ? `<div class="hint" style="font-size:0.76rem;">${escapeHtml([w.college, w.registrationId].filter(Boolean).join(' • '))}</div>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </article>
+        `).join('');
+      } catch {
+        grid.innerHTML = '<div class="result-card"><span class="hint">Unable to load live results right now.</span></div>';
       }
     }
 
@@ -3591,6 +3842,23 @@
         certBtn.textContent = 'E-Certificate (After Check-In)';
       }
 
+      const awardsWrap = document.getElementById('success-awards-wrap');
+      const meritBtn = document.getElementById('download-merit-btn');
+      const awards = Array.isArray(data.awards) ? data.awards : [];
+      if (awardsWrap && meritBtn) {
+        if (awards.length > 0) {
+          awardsWrap.innerHTML = '🏆 <strong>Congratulations!</strong> ' + awards
+            .map((a) => `${escapeHtml(a.position)} Place in ${escapeHtml(a.eventName)}`)
+            .join(' • ');
+          awardsWrap.classList.remove('hidden');
+          meritBtn.classList.remove('hidden');
+        } else {
+          awardsWrap.classList.add('hidden');
+          awardsWrap.innerHTML = '';
+          meritBtn.classList.add('hidden');
+        }
+      }
+
       renderQrInto(document.getElementById('pass-qr-target'), data.registrationId, 5);
 
       const waMsg = `I'm attending FELECIAN-2K27 (Dept of ECE, Annapoorana Engineering College, Salem)! Pass ID: ${data.registrationId}. Join here: ${window.location.origin}`;
@@ -3946,6 +4214,15 @@
       form.addEventListener('submit', handleFormSubmit);
 
       document.getElementById('print-pass-btn').addEventListener('click', () => window.print());
+      document.getElementById('hero-calendar-btn').addEventListener('click', () => downloadEventCalendar(null));
+      document.getElementById('venue-calendar-btn').addEventListener('click', () => downloadEventCalendar(null));
+      document.getElementById('pass-calendar-btn').addEventListener('click', () => downloadEventCalendar(lastLoadedPass));
+      document.getElementById('refresh-public-results-btn').addEventListener('click', loadPublicResults);
+      document.getElementById('download-merit-btn').addEventListener('click', () => {
+        if (lastLoadedPass && Array.isArray(lastLoadedPass.awards) && lastLoadedPass.awards.length > 0) {
+          downloadMeritCertificates(lastLoadedPass);
+        }
+      });
       document.getElementById('download-cert-btn').addEventListener('click', () => {
         if (lastLoadedPass && lastLoadedPass.checkedInAt) {
           downloadParticipantCertificate(lastLoadedPass);
@@ -4287,6 +4564,77 @@
 
       renderParticipantInputs();
       updateSummary();
+      loadPublicResults();
+    }
+
+    function downloadMeritCertificates(passData) {
+      const awards = Array.isArray(passData.awards) ? passData.awards : [];
+      awards.forEach((award) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1400;
+        canvas.height = 990;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#fffdf7';
+        ctx.fillRect(0, 0, 1400, 990);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 16;
+        ctx.strokeRect(34, 34, 1332, 922);
+        ctx.strokeStyle = '#0891b2';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(58, 58, 1284, 874);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0891b2';
+        ctx.font = '700 26px sans-serif';
+        ctx.fillText('ANNAPOORANA ENGINEERING COLLEGE (AUTONOMOUS), SALEM', 700, 145);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 22px sans-serif';
+        ctx.fillText('DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING', 700, 185);
+
+        ctx.fillStyle = '#b45309';
+        ctx.font = '800 58px sans-serif';
+        ctx.fillText('CERTIFICATE OF MERIT', 700, 290);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 26px sans-serif';
+        ctx.fillText('FELECIAN-2K27 • NATIONAL LEVEL TECHNICAL SYMPOSIUM', 700, 342);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '400 26px sans-serif';
+        ctx.fillText('Proudly awarded to', 700, 425);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 46px sans-serif';
+        ctx.fillText(String(award.winnerName || passData.name || '').toUpperCase(), 700, 495);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 25px sans-serif';
+        ctx.fillText(`of ${passData.college} (${passData.department || 'Engineering'})`, 700, 550);
+
+        ctx.fillStyle = '#b45309';
+        ctx.font = '800 34px sans-serif';
+        ctx.fillText(`FOR SECURING ${String(award.position).toUpperCase()} PLACE IN ${String(award.eventName).toUpperCase()}`, 700, 625);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 20px monospace';
+        ctx.fillText(`Pass ID: ${passData.registrationId}`, 110, 860);
+
+        ctx.textAlign = 'center';
+        ctx.font = '700 22px sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText('Dr. D. Ramesh (HOD / ECE)', 700, 845);
+        ctx.fillText('Dr. A. Anbuchezian (Principal)', 1120, 845);
+
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `FELECIAN-2K27-Merit-${passData.registrationId}-${award.position}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
     }
 
     init();
