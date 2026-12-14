@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/index.js": {
-      "includeFiles": "{public/aec-logo.jpg,fonts/**}",
+      "includeFiles": "{public/aec-logo.jpg,public/ticket-banner.jpg,fonts/**}",
       "maxDuration": 30
     }
   },

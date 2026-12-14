@@ -395,6 +395,21 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
       });
     }
 
+    const bannerPath = path.join(__dirname, 'public', 'ticket-banner.jpg');
+    const hasLocalBanner = fs.existsSync(bannerPath);
+    const bannerSrc = baseUrl
+      ? `${baseUrl}/ticket-banner.jpg`
+      : (hasLocalBanner ? 'cid:ticketbanner' : '');
+
+    if (!baseUrl && hasLocalBanner) {
+      attachments.push({
+        filename: 'ticket-banner.jpg',
+        path: bannerPath,
+        cid: 'ticketbanner',
+        contentDisposition: 'inline'
+      });
+    }
+
     const passQrBuffer = await QRCode.toBuffer(String(registration.registrationId), {
       width: 420,
       margin: 2,
@@ -567,6 +582,13 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
     const htmlBody = `
       <div style="margin:0;padding:28px 12px;background:#eef2f7;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:440px;margin:0 auto;background:#ffffff;border:1px solid #dbe4f0;border-radius:22px;overflow:hidden;">
+          ${bannerSrc ? `
+          <!-- Top Banner Image -->
+          <tr>
+            <td style="padding:0;background:#ffffff;border-bottom:1px solid #e2e8f0;">
+              <img src="${escapeHtml(bannerSrc)}" width="440" alt="Annapoorana Engineering College - FELECIAN 2K27" style="display:block;width:100%;max-width:440px;height:auto;border:0;">
+            </td>
+          </tr>` : ''}
           <!-- Top College & Symposium Header -->
           <tr>
             <td style="padding:24px 22px 14px;text-align:center;background:#ffffff;">
