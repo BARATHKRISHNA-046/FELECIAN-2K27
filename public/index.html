@@ -2117,50 +2117,139 @@
 
     .id-cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 0.85rem;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.95rem;
       margin-top: 0.65rem;
     }
 
     .id-card-item {
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      background: #fafaf7;
-      padding: 0.7rem;
+      border-radius: 16px;
+      background: #f8fafc;
+      padding: 0.75rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.55rem;
     }
 
-    .id-card-preview-img {
+    .id-card-svg-slot {
       width: 100%;
-      max-width: 260px;
-      height: auto;
-      aspect-ratio: 900 / 1260;
-      border-radius: 10px;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      max-width: 280px;
+      aspect-ratio: 600 / 900;
+      border-radius: 14px;
+      box-shadow: 0 10px 24px rgba(11, 20, 55, 0.12);
       display: block;
-      background: #EBEAE5;
+      background: #F6F8FC;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .id-card-svg-slot svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .id-card-loading {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
     }
 
     @media print {
+      * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #bg-canvas, .topbar, .hero, #events, #timeline, #schedule, #results, #showcase, #faq,
+      #register > .container > .section-head, #pending-view, #register-form-wrap,
+      footer, dialog, .mobile-bottom-bar {
+        display: none !important;
+      }
+      #register {
+        padding: 8mm !important;
+        margin: 0 !important;
+      }
+      #register > .container {
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
       .ticket-stage {
         background: #ffffff !important;
         padding: 0 !important;
+        margin: 0 !important;
         box-shadow: none !important;
+        max-width: none !important;
+        width: 100% !important;
       }
       .ticket-card {
         box-shadow: none !important;
-        border: 1px solid #334155;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 14px !important;
+        max-width: 194mm !important;
+        margin: 0 auto !important;
+        overflow: visible !important;
       }
       .ticket-perf::before,
       .ticket-perf::after {
         display: none !important;
       }
       .ticket-actions-wrap,
-      .ticket-share-link {
+      .ticket-share-link,
+      .id-card-download-btn,
+      .id-cards-hint,
+      #success-email-note {
         display: none !important;
+      }
+      #id-cards-wrap {
+        break-inside: auto;
+      }
+      .id-cards-section {
+        padding: 4mm 6mm 6mm !important;
+      }
+      .id-cards-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 84mm) !important;
+        justify-content: center !important;
+        gap: 6mm !important;
+        margin-top: 3mm !important;
+      }
+      .id-card-item {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .id-card-svg-slot {
+        width: 84mm !important;
+        height: 126mm !important;
+        max-width: none !important;
+        aspect-ratio: 2 / 3 !important;
+        box-shadow: none !important;
+        border-radius: 10px !important;
+        overflow: hidden !important;
+      }
+      .id-card-caption {
+        font-size: 9pt !important;
+        margin-top: 2mm !important;
       }
     }
 
@@ -2273,24 +2362,11 @@
     }
 
     @media print {
-      #bg-canvas, .topbar, .hero, #events, #timeline, #schedule, #faq, #register-form-wrap, footer, dialog, .mobile-bottom-bar {
-        display: none !important;
-      }
-      body {
-        background: #ffffff;
-        color: #0f172a;
-      }
-      .success-card {
-        border-color: #0f172a;
-        background: #ffffff;
-        color: #0f172a;
-        box-shadow: none;
-      }
-      .reg-id-box, .token-item {
+      .token-item {
         background: #f8fafc;
         border-color: #334155;
       }
-      .reg-id-value, .token-code {
+      .token-code {
         color: #0f172a;
       }
     }
@@ -2603,8 +2679,8 @@
               <div id="id-cards-wrap" class="hidden">
                 <div class="ticket-perf" aria-hidden="true"><div class="ticket-perf-line"></div></div>
                 <div class="id-cards-section">
-                  <h4 style="font-family:var(--font-heading);font-size:0.84rem;margin:0 0 0.2rem;color:#7F2220;text-transform:uppercase;letter-spacing:0.05em;">Official Participant ID Card(s)</h4>
-                  <p class="hint" style="margin:0 0 0.35rem;font-size:0.78rem;">Generated from your registration details &amp; sent to your Gmail.</p>
+                  <h4 style="font-family:var(--font-heading);font-size:0.84rem;margin:0 0 0.2rem;color:#0B1437;text-transform:uppercase;letter-spacing:0.05em;">Official Participant ID Card(s)</h4>
+                  <p class="hint id-cards-hint" style="margin:0 0 0.35rem;font-size:0.78rem;">Generated from your registration details &amp; sent to your Gmail.</p>
                   <div id="id-cards-grid" class="id-cards-grid"></div>
                 </div>
               </div>
@@ -4368,21 +4444,118 @@
         const genders = Array.isArray(data.participantGenders) ? data.participantGenders : [];
         const phoneParam = encodeURIComponent(String(data.phone || ''));
         const regIdParam = encodeURIComponent(String(data.registrationId || ''));
+        const rawSvgByIndex = new Map();
+
         idCardsGrid.innerHTML = names.map((pName, idx) => {
           const personNum = idx + 1;
-          const pGender = genders[idx] || data.gender || '';
-          const previewUrl = `/api/id-card/${regIdParam}?person=${personNum}&phone=${phoneParam}`;
-          const downloadUrl = `${previewUrl}&download=1`;
-          const filename = `FELECIAN-2K27-ID-${data.registrationId}-${personNum}.png`;
+          const pGender = genders[idx] || (idx === 0 ? data.gender : '') || '';
           return `
             <div class="id-card-item">
-              <img class="id-card-preview-img" src="${previewUrl}" alt="Participant ID card for ${escapeHtml(pName)}" loading="lazy">
-              <div style="font-weight:700;font-size:0.86rem;color:#0f172a;">${escapeHtml(pName)}${pGender ? ` <span style="font-weight:500;color:#64748b;">(${escapeHtml(pGender)})</span>` : ''}</div>
-              <a class="btn btn-primary" href="${downloadUrl}" download="${escapeHtml(filename)}" style="width:100%;min-height:40px;font-size:0.84rem;">Download ID Card (PNG)</a>
+              <div class="id-card-svg-slot" id="id-card-slot-${personNum}" aria-label="Participant ID card for ${escapeHtml(pName)}">
+                <div class="id-card-loading">Generating ID card…</div>
+              </div>
+              <div class="id-card-caption" style="font-weight:700;font-size:0.86rem;color:#0f172a;">${escapeHtml(pName)}${pGender ? ` <span style="font-weight:500;color:#64748b;">(${escapeHtml(pGender)})</span>` : ''}</div>
+              <button type="button" class="btn btn-primary id-card-download-btn" data-card-index="${personNum}" style="width:100%;min-height:40px;font-size:0.84rem;">Download ID Card (PNG)</button>
             </div>
           `;
         }).join('');
         idCardsWrap.classList.remove('hidden');
+
+        names.forEach(async (pName, idx) => {
+          const personNum = idx + 1;
+          const slot = document.getElementById(`id-card-slot-${personNum}`);
+          const svgUrl = `/api/id-card/${regIdParam}?person=${personNum}&phone=${phoneParam}&format=svg`;
+          const pngFallbackUrl = `/api/id-card/${regIdParam}?person=${personNum}&phone=${phoneParam}&download=1`;
+          if (!slot) return;
+          try {
+            const resp = await fetch(svgUrl, { cache: 'no-store' });
+            if (!resp.ok) throw new Error('SVG fetch failed');
+            const svgText = await resp.text();
+            rawSvgByIndex.set(personNum, svgText);
+            const scopedSvgText = svgText
+              .replace(/\bid="([^"]+)"/g, (_, id) => `id="p${personNum}-${id}"`)
+              .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#p${personNum}-${id})`);
+            const parsed = new DOMParser().parseFromString(scopedSvgText, 'image/svg+xml');
+            const svgEl = parsed.documentElement;
+            if (svgEl && svgEl.tagName.toLowerCase() === 'svg' && !parsed.querySelector('parsererror')) {
+              svgEl.style.width = '100%';
+              svgEl.style.height = 'auto';
+              svgEl.style.display = 'block';
+              slot.replaceChildren(document.importNode(svgEl, true));
+            } else {
+              throw new Error('Invalid SVG document');
+            }
+          } catch (_) {
+            const img = document.createElement('img');
+            img.src = `/api/id-card/${regIdParam}?person=${personNum}&phone=${phoneParam}`;
+            img.alt = `Participant ID card for ${pName}`;
+            img.style.width = '100%';
+            img.style.height = 'auto';
+            img.style.display = 'block';
+            slot.replaceChildren(img);
+          }
+
+          const dlBtn = idCardsGrid.querySelector(`.id-card-download-btn[data-card-index="${personNum}"]`);
+          if (dlBtn) {
+            dlBtn.onclick = async () => {
+              const filename = `FELECIAN-2K27-ID-${data.registrationId}-${personNum}.png`;
+              const svgText = rawSvgByIndex.get(personNum);
+              if (!svgText) {
+                window.open(pngFallbackUrl, '_blank', 'noopener,noreferrer');
+                return;
+              }
+              const prevLabel = dlBtn.textContent;
+              dlBtn.disabled = true;
+              dlBtn.textContent = 'Preparing PNG…';
+              const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+              const blobUrl = URL.createObjectURL(blob);
+              try {
+                await new Promise((resolve, reject) => {
+                  const img = new Image();
+                  img.onload = () => {
+                    try {
+                      const canvas = document.createElement('canvas');
+                      canvas.width = 1200;
+                      canvas.height = 1800;
+                      const ctx = canvas.getContext('2d');
+                      ctx.drawImage(img, 0, 0, 1200, 1800);
+                      canvas.toBlob((pngBlob) => {
+                        if (!pngBlob) {
+                          reject(new Error('Canvas PNG export returned null'));
+                          return;
+                        }
+                        const dlUrl = URL.createObjectURL(pngBlob);
+                        const a = document.createElement('a');
+                        a.href = dlUrl;
+                        a.download = filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+                        resolve();
+                      }, 'image/png');
+                    } catch (err) {
+                      reject(err);
+                    }
+                  };
+                  img.onerror = () => reject(new Error('SVG load error'));
+                  img.src = blobUrl;
+                });
+              } catch (_) {
+                const a = document.createElement('a');
+                a.href = pngFallbackUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+              } finally {
+                URL.revokeObjectURL(blobUrl);
+                dlBtn.disabled = false;
+                dlBtn.textContent = prevLabel;
+              }
+            };
+          }
+        });
       }
 
       document.getElementById('success-email-note').textContent = data.emailSent
@@ -4732,7 +4905,11 @@
       renderLaunchInfo();
       updateCountdown();
       setInterval(updateCountdown, 1000);
-      initThreeScene();
+      try {
+        initThreeScene();
+      } catch (webglErr) {
+        console.warn('3D scene skipped (WebGL unavailable):', webglErr && webglErr.message);
+      }
 
       // Attach blur/input validation to static inputs
       form.querySelectorAll('input[required], select[required]').forEach(attachFieldValidation);

@@ -8,7 +8,7 @@ const nodemailer = require('nodemailer');
 const QRCode = require('qrcode');
 const { initializeApp, getApps, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const { renderIdCardPngBuffer, computeAvatarSeed } = require('./lib/idCard');
+const { buildParticipantCardSvg, renderIdCardPngBuffer, computeAvatarSeed } = require('./lib/cardRender');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -490,7 +490,7 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
 
     for (let i = 0; i < personNamesList.length; i++) {
       const personName = personNamesList[i];
-      const personGender = personGendersList[i] || registration.gender || 'Other';
+      const personGender = personGendersList[i] || (i === 0 ? registration.gender : '') || 'Other';
       const personNum = i + 1;
       const cardFilename = `FELECIAN-2K27-ID-${registration.registrationId}-${personNum}.png`;
       const downloadHref = baseUrl
@@ -514,6 +514,7 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
           gender: personGender,
           college: registration.college,
           selectedEvents: registration.selectedEvents,
+          eventsCatalog: EVENTS,
           qrValue: registration.registrationId,
           personNumber: personNum,
           avatarSeed
@@ -533,14 +534,15 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
             cid: `idcard${i}`
           });
         }
+        const genderLabel = personGendersList[i] || (i === 0 ? registration.gender : '');
         if (downloadHref) {
-          idCardTextLinks.push(`  - ${personName} (${personGender}): ${downloadHref}`);
+          idCardTextLinks.push(`  - ${personName}${genderLabel ? ` (${genderLabel})` : ''}: ${downloadHref}`);
         }
         idCardHtmlBlocks.push(`
           <div style="margin:12px 0;text-align:center;">
             <img src="${escapeHtml(previewSrc)}" width="320" alt="ID Card - ${escapeHtml(personName)}" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto;border-radius:16px;border:1px solid #cbd5e1;">
-            <div style="font-size:12px;font-weight:700;color:#0f172a;margin-top:8px;">${escapeHtml(personName)} (${escapeHtml(personGender)}) &bull; Card ${personNum} of ${personNamesList.length}</div>
-            ${downloadHref ? `<div style="margin-top:8px;"><a href="${escapeHtml(downloadHref)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#7F2220;color:#ffffff;text-decoration:none;font-weight:bold;font-size:12px;padding:8px 16px;border-radius:999px;">Download ID Card (PNG)</a></div>` : ''}
+            <div style="font-size:12px;font-weight:700;color:#0f172a;margin-top:8px;">${escapeHtml(personName)}${genderLabel ? ` (${escapeHtml(genderLabel)})` : ''} &bull; Card ${personNum} of ${personNamesList.length}</div>
+            ${downloadHref ? `<div style="margin-top:8px;"><a href="${escapeHtml(downloadHref)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#0B1437;color:#ffffff;text-decoration:none;font-weight:bold;font-size:12px;padding:8px 16px;border-radius:999px;">Download ID Card (PNG)</a></div>` : ''}
             <div style="font-size:11px;color:#64748b;margin-top:5px;">Also attached below as ${escapeHtml(cardFilename)}</div>
           </div>
         `);
@@ -752,7 +754,7 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
           ${idCardHtmlBlocks.length > 0 ? `
           <tr>
             <td style="padding:10px 22px 12px;">
-              <div style="font-size:12px;font-weight:700;color:#7F2220;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:6px;">Official Participant ID Card${idCardHtmlBlocks.length > 1 ? 's' : ''}</div>
+              <div style="font-size:12px;font-weight:700;color:#0B1437;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:6px;">Official Participant ID Card${idCardHtmlBlocks.length > 1 ? 's' : ''}</div>
               ${idCardHtmlBlocks.join('')}
             </td>
           </tr>
@@ -1385,7 +1387,8 @@ app.get('/api/id-card/:regId', async (req, res) => {
   const genders = Array.isArray(match.participantGenders) ? match.participantGenders : [];
   const idx = Math.min(personNum - 1, names.length - 1);
   const personName = names[idx] || match.name;
-  const personGender = genders[idx] || match.gender || 'Other';
+  const personGender = genders[idx] || (idx === 0 ? match.gender : '') || 'Other';
+  const format = String(req.query.format || 'png').trim().toLowerCase();
 
   try {
     const avatarSeed = computeAvatarSeed({
@@ -1394,25 +1397,35 @@ app.get('/api/id-card/:regId', async (req, res) => {
       email: match.email,
       name: personName
     });
-    const pngBuffer = await renderIdCardPngBuffer({
+    const cardPayload = {
       registrationId: match.registrationId,
       personName,
       email: match.email,
       gender: personGender,
       college: match.college,
       selectedEvents: match.selectedEvents,
+      eventsCatalog: EVENTS,
       qrValue: match.registrationId,
       personNumber: idx + 1,
       avatarSeed
-    });
-    res.setHeader('Content-Type', 'image/png');
+    };
     res.setHeader('Cache-Control', 'no-store');
+    if (format === 'svg') {
+      const svgMarkup = buildParticipantCardSvg(cardPayload);
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      if (String(req.query.download || '') === '1') {
+        res.setHeader('Content-Disposition', `attachment; filename="FELECIAN-2K27-ID-${match.registrationId}-${idx + 1}.svg"`);
+      }
+      return res.send(svgMarkup);
+    }
+    const pngBuffer = await renderIdCardPngBuffer(cardPayload);
+    res.setHeader('Content-Type', 'image/png');
     if (String(req.query.download || '') === '1') {
       res.setHeader('Content-Disposition', `attachment; filename="FELECIAN-2K27-ID-${match.registrationId}-${idx + 1}.png"`);
     }
     return res.send(pngBuffer);
   } catch (err) {
-    console.error('Failed to generate ID card PNG:', err);
+    console.error('Failed to generate ID card:', err);
     return res.status(500).json({ error: 'Failed to generate ID Card.' });
   }
 });
