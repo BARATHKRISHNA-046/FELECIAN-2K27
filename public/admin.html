@@ -738,6 +738,33 @@
 
         <div id="admin-results-preview" class="events-counts"></div>
       </section>
+
+      <!-- SMTP Email Delivery Logs -->
+      <section class="card" id="email-logs-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+          <div>
+            <h2 style="font-size:1rem;color:var(--cyan);margin:0;">Email Delivery Logs (SMTP)</h2>
+            <div class="sub-text">Sequential confirmation mail results: messageId, accepted, rejected, and SMTP errors.</div>
+          </div>
+          <span id="email-log-summary" class="sub-text">0 logs</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Reg ID</th>
+                <th>Recipient</th>
+                <th>Status</th>
+                <th>Message ID</th>
+                <th>Accepted / Rejected</th>
+                <th>SMTP Error / Response</th>
+              </tr>
+            </thead>
+            <tbody id="email-logs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -962,6 +989,7 @@
 
         allRegistrations = data.registrations || [];
         renderTable();
+        renderEmailLogs(data.emailLogs || []);
         renderAnalytics(data.totalParticipants || 0);
         loadAdminResults();
       } catch (err) {
@@ -1030,6 +1058,43 @@
                 <button type="button" class="btn btn-sm btn-danger" data-reject-order="${escapeHtml(r.orderId)}">Reject</button>
               </div>
             </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderEmailLogs(logs) {
+      const tbody = document.getElementById('email-logs-tbody');
+      const summaryEl = document.getElementById('email-log-summary');
+      if (!tbody) return;
+      const list = Array.isArray(logs) ? logs : [];
+      if (summaryEl) {
+        const okCount = list.filter((l) => l.ok).length;
+        const errCount = list.length - okCount;
+        summaryEl.textContent = `${list.length} attempts (${okCount} sent, ${errCount} failed)`;
+      }
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:1.25rem;">No email send attempts logged yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((entry) => {
+        const statusBadge = entry.ok
+          ? '<span class="badge badge-checked">Sent</span>'
+          : '<span class="badge badge-pending" style="background:#fee2e2;color:#b91c1c;">Failed</span>';
+        const acc = Array.isArray(entry.accepted) && entry.accepted.length ? entry.accepted.join(', ') : '—';
+        const rej = Array.isArray(entry.rejected) && entry.rejected.length ? entry.rejected.join(', ') : '—';
+        return `
+          <tr>
+            <td data-label="Time">${entry.at ? new Date(entry.at).toLocaleString('en-IN') : '—'}</td>
+            <td data-label="Reg ID"><span class="mono">${escapeHtml(entry.registrationId || '—')}</span></td>
+            <td data-label="Recipient">${escapeHtml(entry.to || '—')}</td>
+            <td data-label="Status">${statusBadge}</td>
+            <td data-label="Message ID"><span class="mono" style="font-size:0.78rem;">${escapeHtml(entry.messageId || '—')}</span></td>
+            <td data-label="Accepted / Rejected">
+              <div>Acc: ${escapeHtml(acc)}</div>
+              <div class="sub-text">Rej: ${escapeHtml(rej)}</div>
+            </td>
+            <td data-label="SMTP Error / Response">${escapeHtml(entry.error || entry.response || '—')}</td>
           </tr>
         `;
       }).join('');
@@ -1135,6 +1200,13 @@
         const mailErrorText = (r.emailSent === false && r.emailError)
           ? `<div class="sub-text" style="color:#b91c1c;">${escapeHtml(r.emailError)}</div>`
           : '';
+        const mailMetaParts = [];
+        if (r.emailMessageId) mailMetaParts.push(`ID: ${r.emailMessageId}`);
+        if (Array.isArray(r.emailAccepted) && r.emailAccepted.length) mailMetaParts.push(`Accepted: ${r.emailAccepted.join(', ')}`);
+        if (Array.isArray(r.emailRejected) && r.emailRejected.length) mailMetaParts.push(`Rejected: ${r.emailRejected.join(', ')}`);
+        const mailMetaText = mailMetaParts.length
+          ? `<div class="sub-text" title="${escapeHtml(mailMetaParts.join(' | '))}" style="max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(mailMetaParts.join(' • '))}</div>`
+          : '';
         return `
         <tr>
           <td data-label="Pass & Payment">
@@ -1155,6 +1227,7 @@
             <div>${escapeHtml(r.email)}</div>
             <div class="sub-text">${escapeHtml(r.phone)}</div>
             <div>${mailBadge}</div>
+            ${mailMetaText}
             ${mailErrorText}
           </td>
           <td data-label="Events">${escapeHtml((r.selectedEvents || []).join(', '))}</td>
@@ -1187,6 +1260,43 @@
           </td>
         </tr>
       `;
+      }).join('');
+    }
+
+    function renderEmailLogs(logs) {
+      const tbody = document.getElementById('email-logs-tbody');
+      const summaryEl = document.getElementById('email-log-summary');
+      if (!tbody) return;
+      const list = Array.isArray(logs) ? logs : [];
+      if (summaryEl) {
+        const okCount = list.filter((l) => l.ok).length;
+        const errCount = list.length - okCount;
+        summaryEl.textContent = `${list.length} attempts (${okCount} sent, ${errCount} failed)`;
+      }
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:1.25rem;">No email send attempts logged yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((entry) => {
+        const statusBadge = entry.ok
+          ? '<span class="badge badge-checked">Sent</span>'
+          : '<span class="badge badge-pending" style="background:#fee2e2;color:#b91c1c;">Failed</span>';
+        const acc = Array.isArray(entry.accepted) && entry.accepted.length ? entry.accepted.join(', ') : '—';
+        const rej = Array.isArray(entry.rejected) && entry.rejected.length ? entry.rejected.join(', ') : '—';
+        return `
+          <tr>
+            <td data-label="Time">${entry.at ? new Date(entry.at).toLocaleString('en-IN') : '—'}</td>
+            <td data-label="Reg ID"><span class="mono">${escapeHtml(entry.registrationId || '—')}</span></td>
+            <td data-label="Recipient">${escapeHtml(entry.to || '—')}</td>
+            <td data-label="Status">${statusBadge}</td>
+            <td data-label="Message ID"><span class="mono" style="font-size:0.78rem;">${escapeHtml(entry.messageId || '—')}</span></td>
+            <td data-label="Accepted / Rejected">
+              <div>Acc: ${escapeHtml(acc)}</div>
+              <div class="sub-text">Rej: ${escapeHtml(rej)}</div>
+            </td>
+            <td data-label="SMTP Error / Response">${escapeHtml(entry.error || entry.response || '—')}</td>
+          </tr>
+        `;
       }).join('');
     }
 
@@ -1563,7 +1673,8 @@
           dashError.classList.remove('hidden');
           return;
         }
-        showDashNotice(`Greeting & pass email sent to ${data.email} (${data.registrationId}).`);
+        showDashNotice(`Pass email sent to ${data.email} (${data.registrationId})${data.messageId ? ` • ID: ${data.messageId}` : ''}.`);
+        await loadRegistrations();
       } catch (err) {
         dashError.textContent = 'Network error sending greeting email.';
         dashError.classList.remove('hidden');

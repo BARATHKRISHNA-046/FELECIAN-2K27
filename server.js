@@ -361,7 +361,28 @@ function getWhatsAppGroupLink() {
 function getEmailCredentials() {
   const user = String(process.env.GMAIL_USER || '').trim();
   const pass = String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
-  return { user, pass };
+  const replyTo = String(process.env.REPLY_TO_EMAIL || process.env.COORDINATOR_EMAIL || user).trim();
+  return { user, pass, replyTo };
+}
+
+const EMAIL_QUEUE_DELAY_MS = 1500;
+let emailSendQueue = Promise.resolve();
+let lastEmailCompletedAt = 0;
+
+function enqueueEmailSend(taskFn) {
+  const queued = emailSendQueue.then(async () => {
+    const elapsed = Date.now() - lastEmailCompletedAt;
+    if (lastEmailCompletedAt > 0 && elapsed < EMAIL_QUEUE_DELAY_MS) {
+      await new Promise((resolve) => setTimeout(resolve, EMAIL_QUEUE_DELAY_MS - elapsed));
+    }
+    try {
+      return await taskFn();
+    } finally {
+      lastEmailCompletedAt = Date.now();
+    }
+  });
+  emailSendQueue = queued.catch(() => {});
+  return queued;
 }
 
 function hasValidEmailConfig() {
@@ -421,11 +442,12 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
     return { ok: false, error: 'Gmail SMTP is not configured.' };
   }
 
-  const { user, pass } = getEmailCredentials();
+  const { user, pass, replyTo } = getEmailCredentials();
   const baseUrl = String(options.baseUrl || '').trim().replace(/\/+$/, '');
+  const passPageUrl = baseUrl ? `${baseUrl}/#register` : 'https://felecian-2k27.vercel.app/#register';
 
   try {
-    const tokenLines = registration.foodTokens
+    const tokenLines = (registration.foodTokens || [])
       .map((t) => `  - ${t.code} (${t.personName})`)
       .join('\n');
 
@@ -439,66 +461,70 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
 
     const attachments = [];
     const logoPath = path.join(__dirname, 'public', 'aec-logo.jpg');
-    const hasLocalLogo = fs.existsSync(logoPath);
-    const logoSrc = baseUrl
-      ? `${baseUrl}/aec-logo.jpg`
-      : (hasLocalLogo ? 'cid:aeclogo' : '');
-
-    if (!baseUrl && hasLocalLogo) {
-      attachments.push({
-        filename: 'aec-logo.jpg',
-        path: logoPath,
-        cid: 'aeclogo'
-      });
+    let hasLogo = false;
+    try {
+      if (fs.existsSync(logoPath)) {
+        const logoBuffer = fs.readFileSync(logoPath);
+        if (logoBuffer && logoBuffer.length > 0) {
+          attachments.push({
+            filename: 'aec-logo.jpg',
+            content: logoBuffer,
+            contentType: 'image/jpeg',
+            cid: 'logo',
+            contentDisposition: 'inline'
+          });
+          hasLogo = true;
+        }
+      }
+    } catch (_) {
+      hasLogo = false;
     }
 
     const bannerPath = path.join(__dirname, 'public', 'ticket-banner.jpg');
-    const hasLocalBanner = fs.existsSync(bannerPath);
-    const bannerSrc = baseUrl
-      ? `${baseUrl}/ticket-banner.jpg`
-      : (hasLocalBanner ? 'cid:ticketbanner' : '');
-
-    if (!baseUrl && hasLocalBanner) {
-      attachments.push({
-        filename: 'ticket-banner.jpg',
-        path: bannerPath,
-        cid: 'ticketbanner',
-        contentDisposition: 'inline'
-      });
+    let hasBanner = false;
+    try {
+      if (fs.existsSync(bannerPath)) {
+        const bannerBuffer = fs.readFileSync(bannerPath);
+        if (bannerBuffer && bannerBuffer.length > 0) {
+          attachments.push({
+            filename: 'ticket-banner.jpg',
+            content: bannerBuffer,
+            contentType: 'image/jpeg',
+            cid: 'banner',
+            contentDisposition: 'inline'
+          });
+          hasBanner = true;
+        }
+      }
+    } catch (_) {
+      hasBanner = false;
     }
 
     const passQrBuffer = await QRCode.toBuffer(String(registration.registrationId), {
-      width: 420,
-      margin: 2,
+      width: 300,
+      margin: 1,
       color: { dark: '#0f172a', light: '#ffffff' }
     });
     attachments.push({
-      filename: `${registration.registrationId}-pass-qr.png`,
+      filename: 'pass-qr.png',
       content: passQrBuffer,
       contentType: 'image/png',
-      cid: 'passqr'
+      cid: 'passqr',
+      contentDisposition: 'inline'
     });
 
     const idCardHtmlBlocks = [];
-    const idCardTextLinks = [];
     const personNamesList = (Array.isArray(registration.participantNames) && registration.participantNames.length)
       ? registration.participantNames
       : [registration.name];
     const personGendersList = Array.isArray(registration.participantGenders) ? registration.participantGenders : [];
-    const regIdEncoded = encodeURIComponent(String(registration.registrationId || ''));
-    const phoneEncoded = encodeURIComponent(String(registration.phone || ''));
 
     for (let i = 0; i < personNamesList.length; i++) {
       const personName = personNamesList[i];
       const personGender = personGendersList[i] || (i === 0 ? registration.gender : '') || 'Other';
       const personNum = i + 1;
+      const cardCid = `idcard${personNum}`;
       const cardFilename = `FELECIAN-2K27-ID-${registration.registrationId}-${personNum}.png`;
-      const downloadHref = baseUrl
-        ? `${baseUrl}/api/id-card/${regIdEncoded}?person=${personNum}&phone=${phoneEncoded}&download=1`
-        : '';
-      const previewSrc = baseUrl
-        ? `${baseUrl}/api/id-card/${regIdEncoded}?person=${personNum}&phone=${phoneEncoded}`
-        : `cid:idcard${i}`;
 
       try {
         const avatarSeed = computeAvatarSeed({
@@ -519,32 +545,31 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
           personNumber: personNum,
           avatarSeed
         });
-        // Attach ID card as a real downloadable PNG attachment (Gmail shows it in the attachment bar)
+        attachments.push({
+          filename: `inline-${cardFilename}`,
+          content: cardBuf,
+          contentType: 'image/png',
+          cid: cardCid,
+          contentDisposition: 'inline'
+        });
         attachments.push({
           filename: cardFilename,
           content: cardBuf,
           contentType: 'image/png',
           contentDisposition: 'attachment'
         });
-        if (!baseUrl) {
-          attachments.push({
-            filename: `inline-${cardFilename}`,
-            content: cardBuf,
-            contentType: 'image/png',
-            cid: `idcard${i}`
-          });
-        }
+
         const genderLabel = personGendersList[i] || (i === 0 ? registration.gender : '');
-        if (downloadHref) {
-          idCardTextLinks.push(`  - ${personName}${genderLabel ? ` (${genderLabel})` : ''}: ${downloadHref}`);
-        }
         idCardHtmlBlocks.push(`
-          <div style="margin:12px 0;text-align:center;">
-            <img src="${escapeHtml(previewSrc)}" width="320" alt="ID Card - ${escapeHtml(personName)}" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto;border-radius:16px;border:1px solid #cbd5e1;">
-            <div style="font-size:12px;font-weight:700;color:#0f172a;margin-top:8px;">${escapeHtml(personName)}${genderLabel ? ` (${escapeHtml(genderLabel)})` : ''} &bull; Card ${personNum} of ${personNamesList.length}</div>
-            ${downloadHref ? `<div style="margin-top:8px;"><a href="${escapeHtml(downloadHref)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#0B1437;color:#ffffff;text-decoration:none;font-weight:bold;font-size:12px;padding:8px 16px;border-radius:999px;">Download ID Card (PNG)</a></div>` : ''}
-            <div style="font-size:11px;color:#64748b;margin-top:5px;">Also attached below as ${escapeHtml(cardFilename)}</div>
-          </div>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:12px 0;">
+            <tr>
+              <td align="center" style="text-align:center;">
+                <img src="cid:${cardCid}" width="320" height="480" alt="ID Card - ${escapeHtml(personName)}" style="display:block;width:320px;max-width:100%;height:auto;margin:0 auto;border-radius:14px;border:1px solid #cbd5e1;">
+                <div style="font-size:12px;font-weight:700;color:#0f172a;margin-top:8px;">${escapeHtml(personName)}${genderLabel ? ` (${escapeHtml(genderLabel)})` : ''} &bull; Card ${personNum} of ${personNamesList.length}</div>
+                <div style="font-size:11px;color:#64748b;margin-top:4px;">PNG file attached: ${escapeHtml(cardFilename)}</div>
+              </td>
+            </tr>
+          </table>
         `);
       } catch (cardErr) {
         console.error('Failed to render ID card PNG for email:', cardErr.message);
@@ -554,9 +579,10 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
     const foodQrBlocks = [];
     for (let i = 0; i < (registration.foodTokens || []).length; i++) {
       const tok = registration.foodTokens[i];
-      const cid = `foodqr${i}`;
+      const foodNum = i + 1;
+      const cid = `food${foodNum}`;
       const buf = await QRCode.toBuffer(String(tok.code), {
-        width: 240,
+        width: 300,
         margin: 1,
         color: { dark: '#0f172a', light: '#ffffff' }
       });
@@ -564,20 +590,27 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
         filename: `${tok.code}.png`,
         content: buf,
         contentType: 'image/png',
-        cid
+        cid,
+        contentDisposition: 'inline'
       });
       foodQrBlocks.push(`
         <tr>
           <td style="padding:6px 0;">
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f8fafc" style="border:1px dashed #cbd5e1;border-radius:12px;background-color:#f8fafc;">
               <tr>
                 <td style="padding:10px 12px;vertical-align:middle;">
-                  <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">Food Token ${i + 1} (Snacks &amp; Lunch)</div>
+                  <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">Food Token ${foodNum} (Snacks &amp; Lunch)</div>
                   <div style="font-family:monospace;font-size:15px;font-weight:bold;color:#0891b2;margin-top:2px;">${escapeHtml(tok.code)}</div>
                   <div style="font-size:12px;color:#334155;font-weight:600;margin-top:2px;">${escapeHtml(tok.personName)}</div>
                 </td>
-                <td width="86" style="padding:8px 10px;text-align:right;vertical-align:middle;">
-                  <img src="cid:${cid}" width="72" height="72" alt="Food Token ${escapeHtml(tok.code)}" style="display:inline-block;border:1px solid #e2e8f0;border-radius:8px;background:#ffffff;padding:3px;">
+                <td width="92" align="right" style="padding:8px 10px;text-align:right;vertical-align:middle;">
+                  <table role="presentation" cellspacing="0" cellpadding="0" align="right" bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid #cbd5e1;border-radius:10px;">
+                    <tr>
+                      <td bgcolor="#ffffff" style="background-color:#ffffff;border-radius:10px;padding:4px;">
+                        <img src="cid:${cid}" width="72" height="72" alt="Food Token ${escapeHtml(tok.code)}" style="display:block;border:0;background-color:#ffffff;">
+                      </td>
+                    </tr>
+                  </table>
                 </td>
               </tr>
             </table>
@@ -587,31 +620,31 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
     }
 
     const textBody = [
-      `FELECIAN-2K27 Registration Pass & ID Card`,
+      `FELECIAN-2K27 Registration Pass and ID Card`,
       `Department of ECE, Annapoorana Engineering College, Salem`,
       ``,
       greetingLine,
       ``,
-      `Booking / Registration ID: ${registration.registrationId}`,
+      `Registration ID: ${registration.registrationId}`,
       `Primary Participant: ${registration.name}`,
       `College: ${registration.college}`,
       `Department / Year: ${registration.department} / ${registration.year}`,
-      `Guests: ${registration.persons}`,
+      `Participants: ${registration.persons}`,
       `Payment Mode: ${paymentLabel}`,
       `Amount Paid: Rs ${registration.amount}`,
       registration.utrNumber ? `UPI UTR / Ref No: ${registration.utrNumber}` : '',
       `Events: ${registration.selectedEvents.join(', ')}`,
       registration.paperOrProjectTitle ? `Paper / Project Title: ${registration.paperOrProjectTitle}` : '',
       ``,
-      idCardTextLinks.length ? `Download Participant ID Card(s):\n${idCardTextLinks.join('\n')}\n` : '',
-      `Your Food Tokens (valid for snacks and lunch once per token):`,
+      `Participant ID card PNG files are attached to this email.`,
+      `Food Tokens (valid for snacks and lunch once per token):`,
       tokenLines,
-      whatsappGroupLink ? `\nJoin FELECIAN-2K27 Official WhatsApp Group for event updates & schedules:\n${whatsappGroupLink}` : '',
+      ``,
+      `View or print your pass anytime using Find My Pass: ${passPageUrl}`,
+      whatsappGroupLink ? `FELECIAN-2K27 WhatsApp Group: ${whatsappGroupLink}` : '',
       ``,
       `Reporting Desk: ECE Block Ground Floor from 8:45 AM on Symposium Day.`,
-      `This ticket is exclusively for you.`,
-      ``,
-      `We look forward to seeing you at FELECIAN-2K27!`
+      `Please keep this pass for venue entry.`
     ]
       .filter(Boolean)
       .join('\n');
@@ -619,8 +652,8 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
     const whatsappHtmlBlock = whatsappGroupLink
       ? `
         <tr>
-          <td style="padding:14px 24px 6px;text-align:center;">
-            <a href="${escapeHtml(whatsappGroupLink)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 22px;border-radius:999px;">Join FELECIAN-2K27 WhatsApp Group</a>
+          <td style="padding:10px 24px 6px;text-align:center;">
+            <a href="${escapeHtml(whatsappGroupLink)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#16a34a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:10px 20px;border-radius:999px;">Join FELECIAN-2K27 WhatsApp Group</a>
           </td>
         </tr>`
       : '';
@@ -630,164 +663,176 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
         <td style="padding:0;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
             <tr>
-              <td width="13" style="width:13px;height:26px;background:#eef2f7;border-radius:0 13px 13px 0;border-top:1px solid #cbd5e1;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:0;line-height:0;">&nbsp;</td>
+              <td width="13" style="width:13px;height:24px;background-color:#eef2f7;border-radius:0 12px 12px 0;border-top:1px solid #cbd5e1;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:0;line-height:0;">&nbsp;</td>
               <td style="padding:0 8px;"><div style="border-top:2px dashed #cbd5e1;height:1px;line-height:1px;font-size:0;">&nbsp;</div></td>
-              <td width="13" style="width:13px;height:26px;background:#eef2f7;border-radius:13px 0 0 13px;border-top:1px solid #cbd5e1;border-left:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:0;line-height:0;">&nbsp;</td>
+              <td width="13" style="width:13px;height:24px;background-color:#eef2f7;border-radius:12px 0 0 12px;border-top:1px solid #cbd5e1;border-left:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:0;line-height:0;">&nbsp;</td>
             </tr>
           </table>
         </td>
       </tr>`;
 
     const htmlBody = `
-      <div style="margin:0;padding:28px 12px;background:#eef2f7;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:440px;margin:0 auto;background:#ffffff;border:1px solid #dbe4f0;border-radius:22px;overflow:hidden;">
-          ${bannerSrc ? `
-          <!-- Top Banner Image -->
-          <tr>
-            <td style="padding:0;background:#ffffff;border-bottom:1px solid #e2e8f0;">
-              <img src="${escapeHtml(bannerSrc)}" width="440" alt="Annapoorana Engineering College - FELECIAN 2K27" style="display:block;width:100%;max-width:440px;height:auto;border:0;">
-            </td>
-          </tr>` : ''}
-          <!-- Top College & Symposium Header -->
-          <tr>
-            <td style="padding:24px 22px 14px;text-align:center;background:#ffffff;">
-              ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" width="54" height="54" alt="AEC Logo" style="display:block;margin:0 auto 8px;border-radius:10px;border:1px solid #e2e8f0;padding:2px;">` : ''}
-              <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#0891b2;text-transform:uppercase;">Department of ECE &bull; Annapoorana Engineering College</div>
-              <div style="font-size:22px;font-weight:800;color:#0f172a;margin:4px 0 4px;letter-spacing:0.02em;">FELECIAN-2K27</div>
-              <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Confirmed Pass</div>
-            </td>
-          </tr>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#eef2f7" style="margin:0;padding:24px 12px;background-color:#eef2f7;font-family:Arial,Helvetica,sans-serif;">
+        <tr>
+          <td align="center">
+            <table role="presentation" width="440" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:440px;margin:0 auto;background-color:#ffffff;border:1px solid #dbe4f0;border-radius:20px;">
+              ${hasBanner ? `
+              <tr>
+                <td style="padding:0;background-color:#ffffff;border-bottom:1px solid #e2e8f0;">
+                  <img src="cid:banner" width="440" height="248" alt="Annapoorana Engineering College - FELECIAN-2K27" style="display:block;width:100%;max-width:440px;height:auto;border:0;border-radius:20px 20px 0 0;">
+                </td>
+              </tr>` : ''}
+              <tr>
+                <td style="padding:22px 22px 12px;text-align:center;background-color:#ffffff;">
+                  ${hasLogo ? `<img src="cid:logo" width="54" height="54" alt="Annapoorana Engineering College Logo" style="display:block;margin:0 auto 8px;border-radius:10px;border:1px solid #e2e8f0;padding:2px;background-color:#ffffff;">` : ''}
+                  <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#0891b2;">Department of ECE &bull; Annapoorana Engineering College</div>
+                  <div style="font-size:21px;font-weight:800;color:#0f172a;margin:4px 0;">FELECIAN-2K27</div>
+                  <div style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-size:11px;font-weight:700;">Confirmed Pass</div>
+                </td>
+              </tr>
 
-          <!-- Event Details Row -->
-          <tr>
-            <td style="padding:6px 22px 16px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td width="62" style="vertical-align:top;padding-right:12px;">
-                    <div style="width:56px;height:56px;border:1px solid #e2e8f0;border-radius:12px;text-align:center;line-height:56px;background:#f8fafc;">
-                      <span style="font-weight:800;font-size:13px;color:#0891b2;">ECE</span>
-                    </div>
-                  </td>
-                  <td style="vertical-align:top;">
-                    <div style="font-size:15px;font-weight:700;color:#0f172a;line-height:1.3;">FELECIAN-2K27 National Technical Symposium</div>
-                    <div style="font-size:12px;color:#475569;margin-top:6px;">&#128197; Fri Feb 19, 2027 &bull; 9:00 AM – 4:30 PM</div>
-                    <div style="font-size:12px;color:#475569;margin-top:3px;">&#128205; ECE Block &amp; Auditorium, AEC Salem</div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+              <tr>
+                <td style="padding:6px 22px 14px;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td width="60" style="vertical-align:top;padding-right:12px;">
+                        <table role="presentation" width="52" cellspacing="0" cellpadding="0" bgcolor="#f8fafc" style="border:1px solid #e2e8f0;border-radius:10px;background-color:#f8fafc;">
+                          <tr>
+                            <td height="52" align="center" style="text-align:center;vertical-align:middle;font-weight:800;font-size:13px;color:#0891b2;">ECE</td>
+                          </tr>
+                        </table>
+                      </td>
+                      <td style="vertical-align:top;">
+                        <div style="font-size:15px;font-weight:700;color:#0f172a;line-height:1.3;">FELECIAN-2K27 National Technical Symposium</div>
+                        <div style="font-size:12px;color:#475569;margin-top:6px;">Date: Fri, 19 Feb 2027 &bull; 9:00 AM – 4:30 PM</div>
+                        <div style="font-size:12px;color:#475569;margin-top:3px;">Venue: ECE Block &amp; Auditorium, AEC Salem</div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
 
-          ${perforatedDivider}
+              ${perforatedDivider}
 
-          <!-- Category / Price / Guests Strip -->
-          <tr>
-            <td style="padding:12px 22px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td style="width:50%;padding-right:10px;vertical-align:top;">
-                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Category</div>
-                    <div style="font-size:13px;font-weight:800;color:#0f172a;text-transform:uppercase;">SYMPOSIUM PASS</div>
-                  </td>
-                  <td style="width:25%;padding:0 10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
-                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Price</div>
-                    <div style="font-size:13px;font-weight:700;color:#0f172a;">Rs ${PER_HEAD}</div>
-                  </td>
-                  <td style="width:25%;padding-left:10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
-                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Guest</div>
-                    <div style="font-size:13px;font-weight:700;color:#0f172a;">${registration.persons}</div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+              <tr>
+                <td style="padding:12px 22px;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td style="width:50%;padding-right:10px;vertical-align:top;">
+                        <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Category</div>
+                        <div style="font-size:13px;font-weight:800;color:#0f172a;">Symposium Pass</div>
+                      </td>
+                      <td style="width:25%;padding:0 10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
+                        <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Price</div>
+                        <div style="font-size:13px;font-weight:700;color:#0f172a;">Rs ${PER_HEAD}</div>
+                      </td>
+                      <td style="width:25%;padding-left:10px;border-left:1px dashed #cbd5e1;vertical-align:top;">
+                        <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Participants</div>
+                        <div style="font-size:13px;font-weight:700;color:#0f172a;">${registration.persons}</div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
 
-          ${perforatedDivider}
+              ${perforatedDivider}
 
-          <!-- Booking ID & Amount -->
-          <tr>
-            <td style="padding:12px 22px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td style="vertical-align:top;">
-                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Booking Id</div>
-                    <div style="font-size:18px;font-weight:800;color:#0f172a;font-family:monospace;">${escapeHtml(registration.registrationId)}</div>
-                  </td>
-                  <td style="text-align:right;vertical-align:top;">
-                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Amount (${escapeHtml(paymentLabel)})</div>
-                    <div style="font-size:18px;font-weight:800;color:#0891b2;">Rs ${registration.amount}</div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+              <tr>
+                <td style="padding:12px 22px;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td style="vertical-align:top;">
+                        <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Booking Id</div>
+                        <div style="font-size:18px;font-weight:800;color:#0f172a;font-family:monospace;">${escapeHtml(registration.registrationId)}</div>
+                      </td>
+                      <td align="right" style="text-align:right;vertical-align:top;">
+                        <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Amount (${escapeHtml(paymentLabel)})</div>
+                        <div style="font-size:18px;font-weight:800;color:#0891b2;">Rs ${registration.amount}</div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
 
-          ${perforatedDivider}
+              ${perforatedDivider}
 
-          <!-- Centered QR Code & Participant Identity -->
-          <tr>
-            <td style="padding:16px 22px 12px;text-align:center;">
-              <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:10px;">1 of ${registration.persons} &bull; Gate Entry Pass</div>
-              <img src="cid:passqr" width="210" height="210" alt="Pass QR ${escapeHtml(registration.registrationId)}" style="display:block;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;padding:8px;background:#ffffff;">
-              <div style="font-size:20px;font-weight:800;color:#0f172a;text-transform:uppercase;margin-top:12px;letter-spacing:0.03em;">${escapeHtml(registration.name)}</div>
-            </td>
-          </tr>
+              <tr>
+                <td style="padding:16px 22px 12px;text-align:center;">
+                  <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:10px;">1 of ${registration.persons} &bull; Gate Entry Pass</div>
+                  <table role="presentation" cellspacing="0" cellpadding="0" align="center" bgcolor="#ffffff" style="margin:0 auto;background-color:#ffffff;border:1px solid #cbd5e1;border-radius:14px;">
+                    <tr>
+                      <td bgcolor="#ffffff" style="background-color:#ffffff;border-radius:14px;padding:10px;">
+                        <img src="cid:passqr" width="200" height="200" alt="Pass QR ${escapeHtml(registration.registrationId)}" style="display:block;border:0;background-color:#ffffff;">
+                      </td>
+                    </tr>
+                  </table>
+                  <div style="font-size:19px;font-weight:800;color:#0f172a;margin-top:12px;letter-spacing:0.02em;">${escapeHtml(registration.name)}</div>
+                </td>
+              </tr>
 
-          <!-- Participant Metadata -->
-          <tr>
-            <td style="padding:4px 22px 14px;">
-              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:#475569;line-height:1.65;">
-                <div><strong>Phone:</strong> +91 ${escapeHtml(registration.phone)}</div>
-                <div><strong>College:</strong> ${escapeHtml(registration.college)}</div>
-                <div><strong>Department &amp; Year:</strong> ${escapeHtml(registration.department)} &bull; ${escapeHtml(registration.year)}</div>
-                <div><strong>Events:</strong> ${escapeHtml(registration.selectedEvents.join(', '))}</div>
-                ${registration.paperOrProjectTitle ? `<div><strong>Title:</strong> ${escapeHtml(registration.paperOrProjectTitle)}</div>` : ''}
-                ${registration.utrNumber ? `<div><strong>UPI UTR / Ref:</strong> <span style="font-family:monospace;">${escapeHtml(registration.utrNumber)}</span></div>` : ''}
-                <div><strong>State / City:</strong> Tamil Nadu &bull; Salem</div>
-              </div>
-            </td>
-          </tr>
+              <tr>
+                <td style="padding:4px 22px 14px;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f8fafc" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+                    <tr>
+                      <td style="padding:12px 14px;font-size:13px;color:#475569;line-height:1.65;">
+                        <div><strong>Phone:</strong> +91 ${escapeHtml(registration.phone)}</div>
+                        <div><strong>College:</strong> ${escapeHtml(registration.college)}</div>
+                        <div><strong>Department &amp; Year:</strong> ${escapeHtml(registration.department)} &bull; ${escapeHtml(registration.year)}</div>
+                        <div><strong>Events:</strong> ${escapeHtml(registration.selectedEvents.join(', '))}</div>
+                        ${registration.paperOrProjectTitle ? `<div><strong>Title:</strong> ${escapeHtml(registration.paperOrProjectTitle)}</div>` : ''}
+                        ${registration.utrNumber ? `<div><strong>UPI UTR / Ref:</strong> <span style="font-family:monospace;">${escapeHtml(registration.utrNumber)}</span></div>` : ''}
+                        <div><strong>State / City:</strong> Tamil Nadu &bull; Salem</div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
 
-          ${perforatedDivider}
+              ${perforatedDivider}
 
-          <!-- Official Participant ID Card(s) -->
-          ${idCardHtmlBlocks.length > 0 ? `
-          <tr>
-            <td style="padding:10px 22px 12px;">
-              <div style="font-size:12px;font-weight:700;color:#0B1437;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:6px;">Official Participant ID Card${idCardHtmlBlocks.length > 1 ? 's' : ''}</div>
-              ${idCardHtmlBlocks.join('')}
-            </td>
-          </tr>
-          ${perforatedDivider}` : ''}
+              ${idCardHtmlBlocks.length > 0 ? `
+              <tr>
+                <td style="padding:10px 22px 12px;">
+                  <div style="font-size:12px;font-weight:700;color:#0B1437;letter-spacing:0.05em;text-align:center;margin-bottom:6px;">Official Participant ID Card${idCardHtmlBlocks.length > 1 ? 's' : ''}</div>
+                  ${idCardHtmlBlocks.join('')}
+                </td>
+              </tr>
+              ${perforatedDivider}` : ''}
 
-          <!-- Food Tokens Stacked Long List -->
-          <tr>
-            <td style="padding:10px 22px 12px;">
-              <div style="font-size:12px;font-weight:700;color:#0891b2;text-transform:uppercase;letter-spacing:0.06em;text-align:center;margin-bottom:8px;">Food Tokens (Snacks &amp; Lunch)</div>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                ${foodQrBlocks.join('')}
-              </table>
-            </td>
-          </tr>
+              <tr>
+                <td style="padding:10px 22px 12px;">
+                  <div style="font-size:12px;font-weight:700;color:#0891b2;letter-spacing:0.05em;text-align:center;margin-bottom:8px;">Food Tokens (Snacks &amp; Lunch)</div>
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    ${foodQrBlocks.join('')}
+                  </table>
+                </td>
+              </tr>
 
-          ${whatsappHtmlBlock}
+              <tr>
+                <td style="padding:8px 22px 4px;text-align:center;">
+                  <a href="${escapeHtml(passPageUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#0B1437;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:10px 20px;border-radius:999px;">View Pass via Find My Pass</a>
+                </td>
+              </tr>
 
-          <!-- Exclusive Footer -->
-          <tr>
-            <td style="padding:12px 22px 24px;text-align:center;">
-              <div style="font-size:12px;color:#64748b;margin-bottom:6px;">This ticket is exclusively for you. Show this pass at ECE Block Ground Floor from 8:45 AM.</div>
-              <div style="font-size:12px;font-weight:700;color:#0891b2;">Welcome to FELECIAN-2K27!</div>
-            </td>
-          </tr>
-        </table>
-      </div>
+              ${whatsappHtmlBlock}
+
+              <tr>
+                <td style="padding:12px 22px 24px;text-align:center;">
+                  <div style="font-size:12px;color:#64748b;margin-bottom:6px;">This ticket is exclusively for your team. Show this pass at ECE Block Ground Floor from 8:45 AM.</div>
+                  <div style="font-size:12px;font-weight:700;color:#0891b2;">Welcome to FELECIAN-2K27.</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
     `;
 
     const mailPayload = {
       from: `"FELECIAN-2K27 ECE" <${user}>`,
-      replyTo: user,
+      replyTo,
       to: registration.email,
-      subject: `FELECIAN-2K27 Pass & ID Card (${registration.registrationId})`,
+      subject: `FELECIAN-2K27 registration confirmed - ${registration.registrationId}`,
       text: textBody,
       html: htmlBody,
       headers: {
@@ -796,31 +841,51 @@ async function sendConfirmationEmailDetailed(registration, options = {}) {
       attachments
     };
 
-    let info = null;
-    try {
-      const transporter465 = createSmtpTransporter(user, pass, 'smtps');
-      info = await transporter465.sendMail(mailPayload);
-    } catch (primaryErr) {
-      console.warn(`Primary SMTP 465 failed for ${registration.registrationId}, retrying via 587 STARTTLS:`, primaryErr.message);
-      const transporter587 = createSmtpTransporter(user, pass, 'starttls');
-      info = await transporter587.sendMail(mailPayload);
+    const info = await enqueueEmailSend(async () => {
+      try {
+        const transporter465 = createSmtpTransporter(user, pass, 'smtps');
+        return await transporter465.sendMail(mailPayload);
+      } catch (primaryErr) {
+        console.warn(`Primary SMTP 465 failed for ${registration.registrationId}, retrying via 587 STARTTLS:`, primaryErr.message);
+        const transporter587 = createSmtpTransporter(user, pass, 'starttls');
+        return await transporter587.sendMail(mailPayload);
+      }
+    });
+
+    const accepted = Array.isArray(info && info.accepted) ? info.accepted : [];
+    const rejected = Array.isArray(info && info.rejected) ? info.rejected : [];
+    const messageId = (info && info.messageId) || '';
+    const response = (info && info.response) || '';
+
+    if (rejected.length > 0) {
+      const errMsg = `Recipient rejected by SMTP: ${rejected.join(', ')}`;
+      console.error('Email rejected:', registration.registrationId, { messageId, accepted, rejected, error: errMsg });
+      return {
+        ok: false,
+        messageId,
+        accepted,
+        rejected,
+        response,
+        error: errMsg
+      };
     }
 
-    if (Array.isArray(info.rejected) && info.rejected.length > 0) {
-      const errMsg = `Recipient rejected by SMTP: ${info.rejected.join(', ')}`;
-      console.error('Email rejected:', registration.registrationId, errMsg);
-      return { ok: false, error: errMsg };
-    }
-
+    console.log('Email sent:', registration.registrationId, { messageId, accepted, rejected });
     return {
       ok: true,
-      messageId: info.messageId || '',
-      response: info.response || ''
+      messageId,
+      accepted,
+      rejected,
+      response
     };
   } catch (err) {
     console.error('Failed to send confirmation email:', registration.registrationId, err.code || '', err.message);
     return {
       ok: false,
+      messageId: '',
+      accepted: [],
+      rejected: [],
+      response: '',
       error: [err.code, err.message].filter(Boolean).join(': ') || 'SMTP send failed'
     };
   }
@@ -831,13 +896,33 @@ async function deliverAndRecordConfirmationEmail(record, req) {
   const nowIso = new Date().toISOString();
   record.emailSent = Boolean(result.ok);
   record.emailAttemptedAt = nowIso;
+  record.emailAccepted = Array.isArray(result.accepted) ? result.accepted : [];
+  record.emailRejected = Array.isArray(result.rejected) ? result.rejected : [];
+  if (result.messageId) {
+    record.emailMessageId = result.messageId;
+  }
   if (result.ok) {
     record.emailSentAt = nowIso;
     record.emailError = null;
-    if (result.messageId) record.emailMessageId = result.messageId;
+    record.emailQueuedRetry = false;
   } else {
     record.emailError = result.error || 'Failed to send email.';
+    record.emailQueuedRetry = true;
   }
+  const existingLogs = Array.isArray(record.emailLogs) ? record.emailLogs : [];
+  record.emailLogs = [
+    {
+      at: nowIso,
+      to: record.email,
+      ok: Boolean(result.ok),
+      messageId: result.messageId || '',
+      accepted: record.emailAccepted,
+      rejected: record.emailRejected,
+      response: result.response || '',
+      error: result.ok ? null : record.emailError
+    },
+    ...existingLogs
+  ].slice(0, 10);
   await saveRegistration(record);
   return result;
 }
@@ -1308,7 +1393,7 @@ app.post('/api/lookup-pass', async (req, res) => {
       checkedInAt: match.checkedInAt || null,
       paidAt: match.paidAt,
       awards,
-      emailSent: false
+      emailSent: Boolean(match.emailSent)
     });
   }
 
@@ -1452,6 +1537,7 @@ app.get('/api/admin/registrations', requireAdminKey, async (req, res) => {
   let totalRevenue = 0;
   let checkedInCount = 0;
 
+  const emailLogs = [];
   for (const reg of paid) {
     totalParticipants += Number(reg.persons || 1);
     totalRevenue += Number(reg.amount || 0);
@@ -1463,7 +1549,16 @@ app.get('/api/admin/registrations', requireAdminKey, async (req, res) => {
         eventCounts[evtName] = 1;
       }
     }
+    const logs = Array.isArray(reg.emailLogs) ? reg.emailLogs : [];
+    for (const entry of logs) {
+      emailLogs.push({
+        registrationId: reg.registrationId,
+        name: reg.name,
+        ...entry
+      });
+    }
   }
+  emailLogs.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
 
   res.json({
     storageMode: isFirestoreEnabled() ? 'firestore' : 'json',
@@ -1475,7 +1570,8 @@ app.get('/api/admin/registrations', requireAdminKey, async (req, res) => {
     checkedInCount,
     eventCounts,
     pendingRegistrations,
-    registrations: paid
+    registrations: paid,
+    emailLogs: emailLogs.slice(0, 100)
   });
 });
 
@@ -1559,7 +1655,15 @@ app.post('/api/admin/resend-email', requireAdminKey, async (req, res) => {
     });
   }
 
-  return res.json({ ok: true, emailSent: true, email: reg.email, registrationId: reg.registrationId });
+  return res.json({
+    ok: true,
+    emailSent: true,
+    email: reg.email,
+    registrationId: reg.registrationId,
+    messageId: emailResult.messageId || '',
+    accepted: emailResult.accepted || [],
+    rejected: emailResult.rejected || []
+  });
 });
 
 app.post('/api/admin/resend-pending-emails', requireAdminKey, async (req, res) => {
@@ -1592,11 +1696,11 @@ app.post('/api/admin/resend-pending-emails', requireAdminKey, async (req, res) =
       registrationId: reg.registrationId,
       email: reg.email,
       ok: emailResult.ok,
+      messageId: emailResult.messageId || '',
+      accepted: emailResult.accepted || [],
+      rejected: emailResult.rejected || [],
       error: emailResult.ok ? null : (emailResult.error || 'Failed')
     });
-    if (i < targets.length - 1) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-    }
   }
 
   return res.json({
