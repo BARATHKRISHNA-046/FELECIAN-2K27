@@ -1895,6 +1895,7 @@
 
     /* Light-Themed Long Digital Ticket Pass Card on Apple Liquid Glass Stage */
     .ticket-stage {
+      scroll-margin-top: 90px;
       background-color: rgba(255, 255, 255, 0.36);
       background-image: var(--glass-sheen);
       -webkit-backdrop-filter: var(--glass-blur);
@@ -1919,8 +1920,22 @@
       box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 1), 0 22px 50px rgba(15, 23, 42, 0.11);
     }
 
+    .ticket-building-banner {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      border-radius: 26px 26px 0 0;
+      overflow: hidden;
+    }
+
+    .ticket-building-banner img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1344 / 756;
+    }
+
     .ticket-top-banner {
-      padding: 1.45rem 1.35rem 0.9rem;
+      padding: 1.25rem 1.35rem 0.9rem;
       text-align: center;
     }
 
@@ -2206,6 +2221,9 @@
         max-width: 194mm !important;
         margin: 0 auto !important;
         overflow: visible !important;
+      }
+      .ticket-building-banner {
+        border-radius: 14px 14px 0 0 !important;
       }
       .ticket-perf::before,
       .ticket-perf::after {
@@ -2615,6 +2633,9 @@
           <!-- Success Ticket View (Funzippy-inspired perforated ticket pass) -->
           <div id="success-view" class="ticket-stage hidden" tabindex="-1">
             <div class="ticket-card">
+              <div class="ticket-building-banner">
+                <img src="/ticket-banner.jpg" alt="Annapoorana Engineering College - FELECIAN-2K27" width="1344" height="756">
+              </div>
               <div class="ticket-top-banner">
                 <img src="/aec-logo.jpg" alt="Annapoorana Engineering College logo">
                 <div class="ticket-kicker">Department of ECE &bull; Annapoorana Engineering College</div>
@@ -4639,7 +4660,7 @@
         tokenList.appendChild(li);
       });
 
-      successView.focus();
+      successView.focus({ preventScroll: true });
       successView.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
