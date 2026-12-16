@@ -1767,64 +1767,6 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
 
-    .results-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
-      gap: 1.15rem;
-    }
-
-    .result-card {
-      background-color: var(--bg-card);
-      background-image: var(--glass-sheen);
-      border: 1px solid var(--glass-border);
-      border-radius: 24px;
-      padding: 1.25rem;
-      -webkit-backdrop-filter: var(--glass-blur);
-      backdrop-filter: var(--glass-blur);
-      box-shadow: var(--glass-shadow);
-    }
-
-    .winner-row {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      padding: 0.5rem 0.65rem;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.62);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      margin-top: 0.5rem;
-      font-size: 0.88rem;
-    }
-
-    .medal-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 40px;
-      padding: 0.2rem 0.5rem;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      flex-shrink: 0;
-    }
-
-    .medal-1st { background: linear-gradient(135deg, #fde047, #f59e0b); color: #451a03; }
-    .medal-2nd { background: linear-gradient(135deg, #f1f5f9, #cbd5e1); color: #0f172a; }
-    .medal-3rd { background: linear-gradient(135deg, #fed7aa, #d97706); color: #431407; }
-
-    .award-banner {
-      margin: 0.65rem 0 0.2rem;
-      padding: 0.7rem 0.9rem;
-      border-radius: 14px;
-      background: linear-gradient(135deg, rgba(254, 243, 199, 0.9), rgba(253, 230, 138, 0.65));
-      border: 1px solid rgba(217, 119, 6, 0.45);
-      color: #78350f;
-      font-size: 0.84rem;
-      font-weight: 700;
-      text-align: left;
-    }
-
     .lang-switch {
       display: inline-flex;
       align-items: center;
@@ -1858,11 +1800,18 @@
 
     .showcase-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      grid-template-columns: 1fr;
       gap: 1.15rem;
     }
 
+    @media (min-width: 740px) {
+      .showcase-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     .showcase-card {
+      container-type: inline-size;
       background-color: var(--bg-card);
       background-image: var(--glass-sheen);
       border: 1px solid var(--glass-border);
@@ -1871,6 +1820,61 @@
       -webkit-backdrop-filter: var(--glass-blur);
       backdrop-filter: var(--glass-blur);
       box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .showcase-card:has(> .showcase-portrait) {
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: center;
+      text-align: center;
+      gap: 0.85rem 1.25rem;
+    }
+
+    .showcase-portrait {
+      width: 144px;
+      height: auto;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      object-position: 50% 15%;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      display: block;
+      margin: 0 auto;
+      background: #e2e8f0;
+    }
+
+    @container (min-width: 340px) {
+      .showcase-card:has(> .showcase-portrait) {
+        grid-template-columns: 120px minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        text-align: left;
+        gap: 0.35rem 1.2rem;
+      }
+
+      .showcase-card:has(> .showcase-portrait) > .showcase-portrait {
+        grid-column: 1;
+        grid-row: 1 / 3;
+        width: 120px;
+        height: 160px;
+        margin: 0;
+      }
+
+      .showcase-card:has(> .showcase-portrait) > header {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: end;
+      }
+
+      .showcase-card:has(> .showcase-portrait) > p {
+        grid-column: 2;
+        grid-row: 2;
+        align-self: start;
+      }
     }
 
     .showcase-role {
@@ -1884,9 +1888,9 @@
 
     .showcase-name {
       font-family: var(--font-heading);
-      font-size: 1rem;
+      font-size: 1.04rem;
       color: var(--text-main);
-      margin: 0 0 0.25rem;
+      margin: 0;
     }
 
     .hidden {
@@ -2192,7 +2196,7 @@
         background: #ffffff !important;
         color: #0f172a !important;
       }
-      #bg-canvas, .topbar, .hero, #events, #timeline, #schedule, #results, #showcase, #faq,
+      #bg-canvas, .topbar, .hero, #events, #timeline, #schedule, #showcase, #faq,
       #register > .container > .section-head, #pending-view, #register-form-wrap,
       footer, dialog, .mobile-bottom-bar {
         display: none !important;
@@ -2407,7 +2411,6 @@
           <a href="#events" data-i18n="nav_events">Events</a>
           <a href="#timeline" data-i18n="nav_timeline">Timeline</a>
           <a href="#schedule" data-i18n="nav_schedule">Fee &amp; Food</a>
-          <a href="#results" data-i18n="nav_results">Results</a>
           <a href="#faq" data-i18n="nav_faq">FAQ</a>
           <a href="#coordinators" data-i18n="nav_coords">Coordinators</a>
           <div class="lang-switch" role="group" aria-label="Language switch">
@@ -2697,7 +2700,6 @@
                 <div class="ticket-holder-name" id="success-holder-name">PARTICIPANT</div>
 
                 <div class="ticket-details-list" id="success-meta"></div>
-                <div id="success-awards-wrap" class="award-banner hidden"></div>
               </div>
 
               <div id="id-cards-wrap" class="hidden">
@@ -2729,7 +2731,6 @@
                 <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp hidden" id="join-whatsapp-group-btn">Join FELECIAN WhatsApp Group</a>
                 <button type="button" class="btn btn-primary" id="print-pass-btn">Print / Save Pass</button>
                 <button type="button" class="btn btn-secondary" id="pass-calendar-btn">Add Event to Calendar (.ics)</button>
-                <button type="button" class="btn btn-primary hidden" id="download-merit-btn" style="background:linear-gradient(180deg,#f59e0b,#d97706);">Download Merit Certificate</button>
                 <button type="button" class="btn btn-secondary" id="download-cert-btn" disabled title="Available after venue check-in">E-Certificate (After Check-In)</button>
                 <button type="button" class="btn btn-secondary" id="new-reg-btn">Register Another Team</button>
               </div>
@@ -2899,24 +2900,6 @@
           </div>
         </div>
       </section>
-      <!-- Live Results & Winners Section -->
-      <section id="results">
-        <div class="container">
-          <div class="section-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;">
-            <div>
-              <div class="section-kicker">Symposium Podium</div>
-              <h2 class="section-title">Live Event Results &amp; Winners</h2>
-              <p class="section-desc">
-                Official 1st, 2nd, and 3rd place winners published by coordinators. Winning teams can download their Merit E-Certificate via Find My Pass.
-              </p>
-            </div>
-            <button type="button" id="refresh-public-results-btn" class="btn btn-secondary" style="min-height:42px;padding:0.45rem 1rem;font-size:0.88rem;">Refresh Results</button>
-          </div>
-          <div id="public-results-grid" class="results-grid">
-            <div class="result-card"><div class="hint">Loading results...</div></div>
-          </div>
-        </div>
-      </section>
 
       <!-- Patronage, Chief Guest & Partners Showcase -->
       <section id="showcase">
@@ -3057,7 +3040,6 @@
           <li><a href="#events" class="drawer-link" data-drawer-close>Events (8) <span>&rarr;</span></a></li>
           <li><a href="#timeline" class="drawer-link" data-drawer-close>Symposium Timeline <span>&rarr;</span></a></li>
           <li><a href="#schedule" class="drawer-link" data-drawer-close>Fee &amp; Food Plan <span>&rarr;</span></a></li>
-          <li><a href="#results" class="drawer-link" data-drawer-close>Live Results <span>&rarr;</span></a></li>
           <li><a href="#faq" class="drawer-link" data-drawer-close>FAQ &amp; Campus Map <span>&rarr;</span></a></li>
           <li><a href="#coordinators" class="drawer-link" data-drawer-close>Coordinators <span>&rarr;</span></a></li>
           <li><button type="button" id="mobile-lookup-btn" class="drawer-link">Find / Print My Pass <span>&rarr;</span></button></li>
@@ -3192,8 +3174,22 @@
       { meal: 'Lunch', time: 'To be confirmed', menu: 'To be confirmed', location: 'To be confirmed' }
     ];
     const SHOWCASE_CARDS = [
-      { role: 'Chief Patron & Convenor', title: 'Dr. A. Anbuchezian', subtitle: 'Principal, Annapoorana Engineering College, Salem' },
-      { role: 'Co-Convenor', title: 'Dr. D. Ramesh', subtitle: 'Head of Department — Electronics & Communication Engineering' },
+      {
+        role: 'Chief Patron & Convenor',
+        title: 'Dr. A. Anbuchezian',
+        subtitle: 'Principal, Annapoorana Engineering College, Salem',
+        photo: '/principal-anbuchezian.jpg',
+        photoWidth: 402,
+        photoHeight: 540
+      },
+      {
+        role: 'Co-Convenor',
+        title: 'Dr. D. Ramesh',
+        subtitle: 'Head of Department — Electronics & Communication Engineering',
+        photo: '/hod-ramesh.jpg',
+        photoWidth: 344,
+        photoHeight: 458
+      },
       { role: 'Keynote / Chief Guest', title: 'Industry Keynote Session', subtitle: 'Embedded AI, VLSI & Next-Gen 6G Communications (To be announced)' },
       { role: 'Department & Technical Partners', title: 'AEC ECE Innovation Cell', subtitle: 'IEEE / IETE Student Forum & Symposium Sponsors' }
     ];
@@ -3203,7 +3199,6 @@
         nav_events: 'Events',
         nav_timeline: 'Timeline',
         nav_schedule: 'Fee & Food',
-        nav_results: 'Results',
         nav_faq: 'FAQ',
         nav_coords: 'Coordinators',
         nav_lookup: 'Find My Pass',
@@ -3228,7 +3223,6 @@
         nav_events: 'போட்டிகள்',
         nav_timeline: 'நிகழ்ச்சி நிரல்',
         nav_schedule: 'கட்டணம் & உணவு',
-        nav_results: 'முடிவுகள்',
         nav_faq: 'கேள்விகள்',
         nav_coords: 'ஒருங்கிணைப்பாளர்கள்',
         nav_lookup: 'என் பாஸ்',
@@ -3310,8 +3304,11 @@
       if (showcaseGrid) {
         showcaseGrid.innerHTML = SHOWCASE_CARDS.map((item) => `
           <article class="showcase-card">
-            <div class="showcase-role">${escapeHtml(item.role)}</div>
-            <h3 class="showcase-name">${escapeHtml(item.title)}</h3>
+            ${item.photo ? `<img class="showcase-portrait" src="${escapeHtml(item.photo)}" width="${Number(item.photoWidth) || 360}" height="${Number(item.photoHeight) || 480}" alt="${escapeHtml(item.title)} — ${escapeHtml(item.role)}" loading="lazy" decoding="async">` : ''}
+            <header>
+              <div class="showcase-role">${escapeHtml(item.role)}</div>
+              <h3 class="showcase-name">${escapeHtml(item.title)}</h3>
+            </header>
             <p class="hint" style="margin:0;">${escapeHtml(item.subtitle)}</p>
           </article>
         `).join('');
@@ -3536,50 +3533,6 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    }
-
-    async function loadPublicResults() {
-      const grid = document.getElementById('public-results-grid');
-      if (!grid) return;
-      try {
-        const res = await fetch('/api/results');
-        if (!res.ok) throw new Error('Failed');
-        const data = await res.json();
-        const published = (data.results || []).filter((r) => r.winners && r.winners.length > 0);
-        if (published.length === 0) {
-          grid.innerHTML = `
-            <div class="result-card" style="grid-column:1/-1;text-align:center;">
-              <strong style="color:var(--cyan);">Results will be announced live here on Symposium Day!</strong>
-              <p class="hint" style="margin:0.35rem 0 0;">Check back after each event wraps up to view 1st, 2nd, and 3rd place winners.</p>
-            </div>
-          `;
-          return;
-        }
-        grid.innerHTML = published.map((evt) => `
-          <article class="result-card">
-            <div class="event-top" style="margin-bottom:0.4rem;">
-              <span class="event-tag ${evt.category === 'Technical' ? 'tag-tech' : 'tag-nontech'}">${escapeHtml(evt.category)}</span>
-              <span class="event-no">#${String(evt.no).padStart(2, '0')}</span>
-            </div>
-            <h3 style="font-family:var(--font-heading);font-size:1rem;margin:0.25rem 0 0.15rem;">${escapeHtml(evt.eventName)}</h3>
-            <div class="event-type" style="margin-bottom:0.65rem;">${escapeHtml(evt.eventType)}</div>
-            ${evt.winners.map((w) => {
-              const medalClass = w.position === '1st' ? 'medal-1st' : (w.position === '2nd' ? 'medal-2nd' : 'medal-3rd');
-              return `
-                <div class="winner-row">
-                  <span class="medal-pill ${medalClass}">${escapeHtml(w.position)}</span>
-                  <div style="min-width:0;">
-                    <div style="font-weight:700;color:var(--text-main);">${escapeHtml(w.winnerName)}</div>
-                    ${(w.college || w.registrationId) ? `<div class="hint" style="font-size:0.76rem;">${escapeHtml([w.college, w.registrationId].filter(Boolean).join(' • '))}</div>` : ''}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </article>
-        `).join('');
-      } catch {
-        grid.innerHTML = '<div class="result-card"><span class="hint">Unable to load live results right now.</span></div>';
-      }
     }
 
     function renderParticipantInputs() {
@@ -4600,23 +4553,6 @@
         certBtn.textContent = 'E-Certificate (After Check-In)';
       }
 
-      const awardsWrap = document.getElementById('success-awards-wrap');
-      const meritBtn = document.getElementById('download-merit-btn');
-      const awards = Array.isArray(data.awards) ? data.awards : [];
-      if (awardsWrap && meritBtn) {
-        if (awards.length > 0) {
-          awardsWrap.innerHTML = '🏆 <strong>Congratulations!</strong> ' + awards
-            .map((a) => `${escapeHtml(a.position)} Place in ${escapeHtml(a.eventName)}`)
-            .join(' • ');
-          awardsWrap.classList.remove('hidden');
-          meritBtn.classList.remove('hidden');
-        } else {
-          awardsWrap.classList.add('hidden');
-          awardsWrap.innerHTML = '';
-          meritBtn.classList.add('hidden');
-        }
-      }
-
       renderQrInto(document.getElementById('pass-qr-target'), data.registrationId, 5);
 
       const waMsg = `I'm attending FELECIAN-2K27 (Dept of ECE, Annapoorana Engineering College, Salem)! Pass ID: ${data.registrationId}. Join here: ${window.location.origin}`;
@@ -4979,12 +4915,6 @@
       document.getElementById('hero-calendar-btn').addEventListener('click', () => downloadEventCalendar(null));
       document.getElementById('venue-calendar-btn').addEventListener('click', () => downloadEventCalendar(null));
       document.getElementById('pass-calendar-btn').addEventListener('click', () => downloadEventCalendar(lastLoadedPass));
-      document.getElementById('refresh-public-results-btn').addEventListener('click', loadPublicResults);
-      document.getElementById('download-merit-btn').addEventListener('click', () => {
-        if (lastLoadedPass && Array.isArray(lastLoadedPass.awards) && lastLoadedPass.awards.length > 0) {
-          downloadMeritCertificates(lastLoadedPass);
-        }
-      });
       document.getElementById('download-cert-btn').addEventListener('click', () => {
         if (lastLoadedPass && lastLoadedPass.checkedInAt) {
           downloadParticipantCertificate(lastLoadedPass);
@@ -5326,7 +5256,6 @@
 
       renderParticipantInputs();
       updateSummary();
-      loadPublicResults();
 
       document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
         btn.addEventListener('click', () => applyLanguage(btn.getAttribute('data-lang-btn')));
@@ -5334,34 +5263,6 @@
       let savedLang = 'en';
       try { savedLang = localStorage.getItem('felecian_lang') || 'en'; } catch {}
       applyLanguage(savedLang === 'ta' ? 'ta' : 'en');
-    }
-
-    async function downloadMeritCertificates(passData) {
-      const awards = Array.isArray(passData.awards) ? passData.awards : [];
-      const dateStr = (passData.checkedInAt || passData.paidAt || EVENT_DATE || '').slice(0, 10) || '2027-02-19';
-      const collegeLine = passData.college
-        ? `OF ${String(passData.college).toUpperCase()}${passData.department ? ` (${String(passData.department).toUpperCase()})` : ''}`
-        : '';
-
-      for (const award of awards) {
-        const certId = `${passData.registrationId}-${String(award.position).toUpperCase()}`;
-        const dataUrl = await renderCertificateToDataUrl({
-          titleText: 'CERTIFICATE OF MERIT',
-          recipientName: award.winnerName || passData.name,
-          collegeLine,
-          bodyLine1: `HAS SECURED ${String(award.position).toUpperCase()} PLACE IN ${String(award.eventName).toUpperCase()} AT FELECIAN 2K27`,
-          bodyLine2: 'ORGANIZED BY THE DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING.',
-          certId,
-          dateStr
-        });
-
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = `FELECIAN-2K27-Merit-${passData.registrationId}-${award.position}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
     }
 
     init();

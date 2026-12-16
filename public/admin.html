@@ -691,54 +691,6 @@
         </div>
       </section>
 
-      <!-- Publish Event Results & Winners -->
-      <section class="card" id="results-admin-section">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
-          <div>
-            <h2 style="font-size:1rem;color:var(--cyan);margin:0;">Publish Event Results &amp; Winners</h2>
-            <div class="sub-text">Published winners appear live on the portal and unlock Merit E-Certificates for winning teams.</div>
-          </div>
-          <button type="button" id="refresh-results-btn" class="btn btn-ghost btn-sm">Refresh Results</button>
-        </div>
-
-        <form id="results-form" class="spot-grid" style="margin-bottom:1rem;">
-          <div class="spot-full">
-            <label for="res-event-select">Select Event</label>
-            <select id="res-event-select" required></select>
-          </div>
-          <div>
-            <label for="res-1-reg">1st Place — Registration ID (optional)</label>
-            <input type="text" id="res-1-reg" placeholder="FEL27-0001" autocapitalize="characters">
-          </div>
-          <div>
-            <label for="res-1-name">1st Place — Winner / Team Name</label>
-            <input type="text" id="res-1-name" placeholder="Winner name">
-          </div>
-          <div>
-            <label for="res-2-reg">2nd Place — Registration ID (optional)</label>
-            <input type="text" id="res-2-reg" placeholder="FEL27-0002" autocapitalize="characters">
-          </div>
-          <div>
-            <label for="res-2-name">2nd Place — Winner / Team Name</label>
-            <input type="text" id="res-2-name" placeholder="Runner-up name">
-          </div>
-          <div>
-            <label for="res-3-reg">3rd Place — Registration ID (optional)</label>
-            <input type="text" id="res-3-reg" placeholder="FEL27-0003" autocapitalize="characters">
-          </div>
-          <div>
-            <label for="res-3-name">3rd Place — Winner / Team Name</label>
-            <input type="text" id="res-3-name" placeholder="3rd place name">
-          </div>
-          <div class="spot-full" style="display:flex;gap:0.65rem;flex-wrap:wrap;">
-            <button type="submit" id="save-results-btn" class="btn btn-primary">Publish Winners</button>
-            <button type="button" id="clear-results-btn" class="btn btn-ghost">Clear Event Results</button>
-          </div>
-        </form>
-
-        <div id="admin-results-preview" class="events-counts"></div>
-      </section>
-
       <!-- SMTP Email Delivery Logs -->
       <section class="card" id="email-logs-section">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
@@ -977,13 +929,6 @@
           `).join('');
         }
 
-        const resSelect = document.getElementById('res-event-select');
-        if (resSelect && resSelect.options.length === 0) {
-          resSelect.innerHTML = Object.keys(eventCounts)
-            .map((evtName) => `<option value="${escapeHtml(evtName)}">${escapeHtml(evtName)}</option>`)
-            .join('');
-        }
-
         pendingRegistrations = data.pendingRegistrations || [];
         renderPendingTable();
 
@@ -991,7 +936,6 @@
         renderTable();
         renderEmailLogs(data.emailLogs || []);
         renderAnalytics(data.totalParticipants || 0);
-        loadAdminResults();
       } catch (err) {
         dashError.textContent = err.message || 'Unable to reach server.';
         dashError.classList.remove('hidden');
@@ -1781,126 +1725,6 @@
         dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
       });
     }
-
-    // =========================================================================
-    // EVENT RESULTS PUBLISHING
-    // =========================================================================
-    let publishedResultsList = [];
-
-    function populateResultsFormForEvent(evtName) {
-      const entry = publishedResultsList.find((r) => r.eventName === evtName);
-      const winners = (entry && Array.isArray(entry.winners)) ? entry.winners : [];
-      for (const posNum of ['1', '2', '3']) {
-        const posLabel = posNum === '1' ? '1st' : (posNum === '2' ? '2nd' : '3rd');
-        const w = winners.find((item) => item.position === posLabel) || {};
-        document.getElementById(`res-${posNum}-reg`).value = w.registrationId || '';
-        document.getElementById(`res-${posNum}-name`).value = w.winnerName || '';
-      }
-    }
-
-    async function loadAdminResults() {
-      try {
-        const res = await fetch('/api/results');
-        if (!res.ok) return;
-        const data = await res.json();
-        publishedResultsList = data.results || [];
-        const sel = document.getElementById('res-event-select');
-        if (sel && sel.value) {
-          populateResultsFormForEvent(sel.value);
-        }
-        const preview = document.getElementById('admin-results-preview');
-        const withWinners = publishedResultsList.filter((r) => r.winners && r.winners.length > 0);
-        if (withWinners.length === 0) {
-          preview.innerHTML = '<div class="sub-text">No event winners published yet.</div>';
-          return;
-        }
-        preview.innerHTML = withWinners.map((item) => `
-          <div class="evt-pill" style="flex-direction:column;align-items:flex-start;gap:0.35rem;">
-            <strong style="font-size:0.86rem;">${escapeHtml(item.eventName)}</strong>
-            ${item.winners.map((w) => `<div class="sub-text" style="color:var(--text);"><strong>${escapeHtml(w.position)}:</strong> ${escapeHtml(w.winnerName)}${w.registrationId ? ` (${escapeHtml(w.registrationId)})` : ''}</div>`).join('')}
-          </div>
-        `).join('');
-      } catch {}
-    }
-
-    for (const posNum of ['1', '2', '3']) {
-      document.getElementById(`res-${posNum}-reg`).addEventListener('blur', (e) => {
-        const regId = e.target.value.trim().toUpperCase();
-        if (!regId) return;
-        e.target.value = regId;
-        const match = allRegistrations.find((r) => String(r.registrationId || '').toUpperCase() === regId);
-        const nameEl = document.getElementById(`res-${posNum}-name`);
-        if (match && nameEl && !nameEl.value.trim()) {
-          nameEl.value = (match.participantNames && match.participantNames.length > 1)
-            ? `${match.name} & Team`
-            : match.name;
-        }
-      });
-    }
-
-    document.getElementById('res-event-select').addEventListener('change', (e) => {
-      populateResultsFormForEvent(e.target.value);
-    });
-    document.getElementById('refresh-results-btn').addEventListener('click', loadAdminResults);
-
-    document.getElementById('results-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      dashError.classList.add('hidden');
-      const eventName = document.getElementById('res-event-select').value;
-      const winners = ['1', '2', '3'].map((posNum) => {
-        const position = posNum === '1' ? '1st' : (posNum === '2' ? '2nd' : '3rd');
-        const registrationId = document.getElementById(`res-${posNum}-reg`).value.trim().toUpperCase();
-        const winnerName = document.getElementById(`res-${posNum}-name`).value.trim();
-        const regMatch = registrationId ? allRegistrations.find((r) => String(r.registrationId || '').toUpperCase() === registrationId) : null;
-        return {
-          position,
-          registrationId,
-          winnerName,
-          college: regMatch ? regMatch.college : ''
-        };
-      });
-
-      const btn = document.getElementById('save-results-btn');
-      btn.disabled = true;
-      btn.textContent = 'Publishing...';
-      try {
-        const res = await fetch('/api/admin/results', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
-          body: JSON.stringify({ eventName, winners })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          dashError.textContent = data.error || 'Failed to publish results.';
-          dashError.classList.remove('hidden');
-          return;
-        }
-        await loadAdminResults();
-        showDashNotice(`Published winners for ${eventName}.`);
-      } catch {
-        dashError.textContent = 'Network error publishing results.';
-        dashError.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Publish Winners';
-      }
-    });
-
-    document.getElementById('clear-results-btn').addEventListener('click', async () => {
-      const eventName = document.getElementById('res-event-select').value;
-      if (!eventName || !window.confirm(`Clear published winners for ${eventName}?`)) return;
-      try {
-        const res = await fetch('/api/admin/results', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
-          body: JSON.stringify({ eventName, clear: true })
-        });
-        if (res.ok) {
-          await loadAdminResults();
-          showDashNotice(`Cleared results for ${eventName}.`);
-        }
-      } catch {}
-    });
 
     if (adminKey) {
       loadDashboard();
