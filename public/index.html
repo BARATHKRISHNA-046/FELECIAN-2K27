@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FELECIAN-2K27 | Department of ECE — Annapoorana Engineering College</title>
+  <link rel="icon" type="image/jpeg" href="/aec-logo.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
@@ -2550,6 +2551,9 @@
     }
 
     @media print {
+      #amb, .trace, .rib, .scope {
+        display: none !important;
+      }
       .token-item {
         background: #f8fafc;
         border-color: #334155;
@@ -2558,9 +2562,248 @@
         color: #0f172a;
       }
     }
+
+    /* Ambient Background Canvas (below hero 3D chip and every card) */
+    #amb {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Animated Circuit-Trace Section Dividers */
+    .trace {
+      display: block;
+      width: min(1160px, 100% - 2rem);
+      height: 54px;
+      margin: -1.4rem auto;
+      overflow: visible;
+      position: relative;
+      z-index: 1;
+    }
+
+    .trace .p {
+      stroke-dasharray: 1400;
+      stroke-dashoffset: 1400;
+      transition: stroke-dashoffset 2.2s ease;
+    }
+
+    .trace.in .p {
+      stroke-dashoffset: 0;
+    }
+
+    /* Two-Row Scrolling Topic Ribbon */
+    .rib {
+      overflow: hidden;
+      margin: 2.25rem auto 0.75rem;
+      width: min(1160px, 100% - 2rem);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    }
+
+    .rib div {
+      display: flex;
+      gap: 14px;
+      width: max-content;
+      padding: 7px 0;
+      animation: mq 38s linear infinite;
+    }
+
+    .rib div.r {
+      animation-direction: reverse;
+      animation-duration: 46s;
+    }
+
+    .rib:hover div {
+      animation-play-state: paused;
+    }
+
+    .rib span {
+      background-color: var(--bg-card);
+      background-image: var(--glass-sheen);
+      border: 1px solid var(--glass-border);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      border-radius: 99px;
+      padding: 9px 20px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .rib span:nth-child(3n+1) { color: #3f86e0; }
+    .rib span:nth-child(3n+2) { color: #d6336c; }
+    .rib span:nth-child(3n) { color: #c8861f; }
+
+    @keyframes mq {
+      to { transform: translateX(-50%); }
+    }
+
+    /* Schedule Heading + Oscilloscope Card */
+    .timeline-head-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 30px;
+      align-items: end;
+      margin-bottom: 2rem;
+    }
+
+    .timeline-head-grid .section-head {
+      margin-bottom: 0;
+    }
+
+    .scope {
+      width: min(360px, 100%);
+      padding: 16px 18px;
+      position: relative;
+      background-color: var(--bg-card);
+      background-image: var(--glass-sheen);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .scope small {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .scope svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 8px;
+      border-radius: 14px;
+      background: rgba(10, 16, 48, 0.88);
+    }
+
+    .scope .w { animation: scopeSlide 5s linear infinite; }
+    .scope .w2 { animation: scopeSlide 7s linear infinite; }
+    .scope .w3 { animation: scopeSlide 9s linear infinite; }
+
+    @keyframes scopeSlide {
+      to { transform: translateX(-160px); }
+    }
+
+    .scope em {
+      font-style: normal;
+      color: #35d49a;
+    }
+
+    @media (max-width: 860px) {
+      .timeline-head-grid {
+        grid-template-columns: 1fr;
+      }
+      .scope {
+        display: none !important;
+      }
+    }
+
+    /* Quick Facts Card (8th slot in timeline grid) */
+    .timeline-item.qf {
+      border-left: 1px solid var(--glass-border);
+      padding: 1.25rem;
+      background: linear-gradient(145deg, rgba(63, 134, 224, 0.18), rgba(214, 51, 108, 0.14));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .qf-kicker {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--pink);
+      margin-bottom: 0.2rem;
+    }
+
+    .qf .big {
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 2.75rem;
+      line-height: 1;
+      background: linear-gradient(100deg, #3f86e0, #d6336c);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .qf-sub {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      margin-top: 0.15rem;
+    }
+
+    .qf ul {
+      list-style: none;
+      padding: 0;
+      margin: 0.65rem 0 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .qf li {
+      padding: 2px 0;
+    }
+
+    .qf li b {
+      color: var(--text-main);
+    }
+
+    /* Card Fade-Up Scroll Reveal */
+    .rv {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .rv.in {
+      opacity: 1;
+      transform: none;
+    }
+
+    .event-card.rv:not(.in) {
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .event-card.rv.in {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rv {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      .trace .p {
+        stroke-dashoffset: 0 !important;
+        transition: none !important;
+      }
+      .trace-dot {
+        display: none !important;
+      }
+      .rib div,
+      .scope .w,
+      .scope .w2,
+      .scope .w3 {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body>
+  <canvas id="amb" aria-hidden="true"></canvas>
   <div class="page-shell">
     <header class="topbar">
       <div class="container topbar-inner">
@@ -2647,7 +2890,7 @@
         </div>
 
         <div class="container">
-          <aside class="hero-side-panel">
+          <aside class="hero-side-panel rv">
             <h2>One Pass. Full Symposium Access.</h2>
             <ul class="perk-list">
               <li><span class="perk-badge">01</span><span><strong>Rs 250 per head</strong> covers participation across all 8 technical &amp; non-technical events.</span></li>
@@ -2658,6 +2901,13 @@
           </aside>
         </div>
       </section>
+
+      <svg class="trace" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#3f86e0"/><stop offset="0.55" stop-color="#8f7bff"/><stop offset="1" stop-color="#d6336c"/></linearGradient></defs>
+        <path class="p" d="M0 30H260L300 10H520L560 50H780L820 30H1200" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#fff" stroke="#3f86e0" stroke-width="3"><circle cx="300" cy="10" r="6"/><circle cx="560" cy="50" r="6"/><circle cx="820" cy="30" r="6"/></g>
+        <circle class="trace-dot" r="6" fill="#d6336c"><animateMotion dur="7s" repeatCount="indefinite" path="M0 30H260L300 10H520L560 50H780L820 30H1200"/></circle>
+      </svg>
 
       <!-- Events Section -->
       <section id="events">
@@ -2673,55 +2923,96 @@
         </div>
       </section>
 
+      <svg class="trace" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <path class="p" d="M0 30H180L220 50H460L500 10H760L800 30H1200" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#fff" stroke="#d6336c" stroke-width="3"><circle cx="220" cy="50" r="6"/><circle cx="500" cy="10" r="6"/><circle cx="800" cy="30" r="6"/></g>
+        <circle class="trace-dot" r="6" fill="#3f86e0"><animateMotion dur="8s" repeatCount="indefinite" path="M0 30H180L220 50H460L500 10H760L800 30H1200"/></circle>
+      </svg>
+
+      <div class="rib" aria-hidden="true">
+        <div><span>IoT</span><span>VLSI</span><span>5G / 6G</span><span>Embedded Systems</span><span>Robotics</span><span>Edge AI</span><span>PCB Design</span><span>Signal Processing</span><span>IoT</span><span>VLSI</span><span>5G / 6G</span><span>Embedded Systems</span><span>Robotics</span><span>Edge AI</span><span>PCB Design</span><span>Signal Processing</span></div>
+        <div class="r"><span>Arduino</span><span>ESP32</span><span>Sensors</span><span>Actuators</span><span>Op-Amps</span><span>Microcontrollers</span><span>Antennas</span><span>FPGA</span><span>Arduino</span><span>ESP32</span><span>Sensors</span><span>Actuators</span><span>Op-Amps</span><span>Microcontrollers</span><span>Antennas</span><span>FPGA</span></div>
+      </div>
+
       <!-- Symposium Day Timeline -->
       <section id="timeline">
         <div class="container">
-          <div class="section-head">
-            <div class="section-kicker">Event Day Flow</div>
-            <h2 class="section-title">Symposium Schedule</h2>
-            <p class="section-desc">
-              Plan your day across registration check-in, technical rounds, refreshments, and valedictory awards.
-            </p>
+          <div class="timeline-head-grid">
+            <div class="section-head">
+              <div class="section-kicker">Event Day Flow</div>
+              <h2 class="section-title">Symposium Schedule</h2>
+              <p class="section-desc">
+                Plan your day across registration check-in, technical rounds, refreshments, and valedictory awards.
+              </p>
+            </div>
+            <div class="scope rv" aria-hidden="true">
+              <small><span>CH1 &middot; 2K27 Hz</span><em>&#9679; SIGNAL OK</em></small>
+              <svg viewBox="0 0 320 150">
+                <defs><clipPath id="sc-clip"><rect width="320" height="150"/></clipPath></defs>
+                <g stroke="rgba(120,160,255,.18)" stroke-width="1"><path d="M0 37H320M0 75H320M0 112H320M80 0V150M160 0V150M240 0V150"/></g>
+                <g clip-path="url(#sc-clip)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6">
+                  <g class="w"><path stroke="#5aa9ff" d="M0 75Q20 25 40 75T80 75T120 75T160 75T200 75T240 75T280 75T320 75T360 75T400 75T440 75T480 75"/></g>
+                  <g class="w2"><path stroke="#ff7ab0" d="M0 110h20v-30h20v30h20v-30h20v30h20v-30h20v30h20v-30h20v30h20v-30h20v30h20v-30h20v30h20v-30h20v30h20v-30h20v30h20v-30h20v30h20v-30h20v30"/></g>
+                  <g class="w3"><path stroke="#ffc65a" d="M0 45l20 -22l20 22l20 -22l20 22l20 -22l20 22l20 -22l20 22l20 -22l20 22l20 -22l20 22l20 -22l20 22l20 -22l20 22l20 -22l20 22l20 -22l20 22"/></g>
+                </g>
+              </svg>
+            </div>
           </div>
           <div class="timeline-grid">
-            <div class="timeline-item">
+            <div class="timeline-item rv">
               <div class="timeline-time">09:00 AM – 09:30 AM</div>
               <div class="timeline-title">Gate Check-In &amp; Kit Verification</div>
               <div class="timeline-desc">Scan your Registration Pass QR at the ECE Block registration desk.</div>
             </div>
-            <div class="timeline-item">
+            <div class="timeline-item rv">
               <div class="timeline-time">09:30 AM – 10:15 AM</div>
               <div class="timeline-title">Inaugural Ceremony</div>
               <div class="timeline-desc">Welcome address, keynote talk &amp; event briefing at ECE Seminar Hall.</div>
             </div>
-            <div class="timeline-item is-break">
+            <div class="timeline-item is-break rv">
               <div class="timeline-time">10:15 AM – 10:45 AM</div>
               <div class="timeline-title">Morning Snacks &amp; Tea</div>
               <div class="timeline-desc">Redeem your Food Token QR at the hospitality counter.</div>
             </div>
-            <div class="timeline-item">
+            <div class="timeline-item rv">
               <div class="timeline-time">10:30 AM – 01:00 PM</div>
               <div class="timeline-title">Technical Events (Morning Session)</div>
               <div class="timeline-desc">Technical Vision, Innovation Arena, Circuit Clash &amp; Brainwave Prelims.</div>
             </div>
-            <div class="timeline-item is-break">
+            <div class="timeline-item is-break rv">
               <div class="timeline-time">01:00 PM – 02:00 PM</div>
               <div class="timeline-title">Symposium Lunch</div>
               <div class="timeline-desc">Show each participant's Food Token QR for one-time lunch distribution.</div>
             </div>
-            <div class="timeline-item">
+            <div class="timeline-item rv">
               <div class="timeline-time">02:00 PM – 03:30 PM</div>
               <div class="timeline-title">Code the Chip &amp; Non-Tech Events</div>
               <div class="timeline-desc">Embedded Coding, Signal Hunt, Frequency Fusion &amp; Meme-O-Tronics.</div>
             </div>
-            <div class="timeline-item">
+            <div class="timeline-item rv">
               <div class="timeline-time">03:45 PM – 04:30 PM</div>
               <div class="timeline-title">Valedictory &amp; Prize Distribution</div>
               <div class="timeline-desc">Winner announcements, cash prizes, and participation E-Certificates.</div>
             </div>
+            <div class="timeline-item qf rv">
+              <span class="qf-kicker">QUICK FACTS</span>
+              <div class="big" id="qf-days">--</div>
+              <div class="qf-sub">days to go</div>
+              <ul>
+                <li><b>Fri, 19 Feb 2027</b> &middot; 9:00 AM – 4:30 PM</li>
+                <li><b>ECE Block &amp; Auditorium</b>, AEC Salem</li>
+                <li><b>Rs 250 / head</b> &middot; snacks + lunch included</li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
+
+      <svg class="trace" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <path class="p" d="M0 30H260L300 10H520L560 50H780L820 30H1200" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#fff" stroke="#3f86e0" stroke-width="3"><circle cx="300" cy="10" r="6"/><circle cx="560" cy="50" r="6"/><circle cx="820" cy="30" r="6"/></g>
+        <circle class="trace-dot" r="6" fill="#d6336c"><animateMotion dur="7s" repeatCount="indefinite" path="M0 30H260L300 10H520L560 50H780L820 30H1200"/></circle>
+      </svg>
 
       <!-- Fee and Food Plan -->
       <section id="schedule">
@@ -2735,7 +3026,7 @@
           </div>
 
           <div class="info-grid">
-            <div class="panel">
+            <div class="panel rv">
               <h3>Entry Fee Matrix</h3>
               <table>
                 <thead>
@@ -2754,7 +3045,7 @@
               </table>
             </div>
 
-            <div class="panel">
+            <div class="panel rv">
               <h3>Snacks &amp; Lunch Details</h3>
               <div class="table-scroll">
                 <table>
@@ -2774,6 +3065,12 @@
           </div>
         </div>
       </section>
+
+      <svg class="trace" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <path class="p" d="M0 30H180L220 50H460L500 10H760L800 30H1200" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#fff" stroke="#d6336c" stroke-width="3"><circle cx="220" cy="50" r="6"/><circle cx="500" cy="10" r="6"/><circle cx="800" cy="30" r="6"/></g>
+        <circle class="trace-dot" r="6" fill="#3f86e0"><animateMotion dur="8s" repeatCount="indefinite" path="M0 30H180L220 50H460L500 10H760L800 30H1200"/></circle>
+      </svg>
 
       <!-- Registration & Payment Section -->
       <section id="register">
@@ -3082,6 +3379,12 @@
         </div>
       </section>
 
+      <svg class="trace" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <path class="p" d="M0 30H260L300 10H520L560 50H780L820 30H1200" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#fff" stroke="#3f86e0" stroke-width="3"><circle cx="300" cy="10" r="6"/><circle cx="560" cy="50" r="6"/><circle cx="820" cy="30" r="6"/></g>
+        <circle class="trace-dot" r="6" fill="#d6336c"><animateMotion dur="7s" repeatCount="indefinite" path="M0 30H260L300 10H520L560 50H780L820 30H1200"/></circle>
+      </svg>
+
       <!-- Patronage, Chief Guest & Partners Showcase -->
       <section id="showcase">
         <div class="container">
@@ -3095,6 +3398,12 @@
           <div id="showcase-grid" class="showcase-grid"></div>
         </div>
       </section>
+
+      <svg class="trace" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <path class="p" d="M0 30H180L220 50H460L500 10H760L800 30H1200" fill="none" stroke="url(#tg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#fff" stroke="#d6336c" stroke-width="3"><circle cx="220" cy="50" r="6"/><circle cx="500" cy="10" r="6"/><circle cx="800" cy="30" r="6"/></g>
+        <circle class="trace-dot" r="6" fill="#3f86e0"><animateMotion dur="8s" repeatCount="indefinite" path="M0 30H180L220 50H460L500 10H760L800 30H1200"/></circle>
+      </svg>
 
       <!-- FAQ & Directions Section -->
       <section id="faq">
@@ -3110,29 +3419,29 @@
           <div class="info-grid">
             <section class="accordion" aria-labelledby="faq-list-label">
               <h3 id="faq-list-label" style="font-family:var(--font-heading);font-size:1.02rem;color:var(--cyan);margin:0 0 0.25rem;">Participant Guide</h3>
-              <details>
+              <details class="rv">
                 <summary>Can I participate in multiple events with a single pass?</summary>
                 <p class="faq-answer">Yes! Your Rs 250 per-head pass gives full access to all 8 technical and non-technical events, as long as event timings do not overlap.</p>
               </details>
-              <details>
+              <details class="rv">
                 <summary>Do we get OD (On-Duty) &amp; participation certificates?</summary>
                 <p class="faq-answer">Yes, official attendance/OD confirmation and participation certificates are provided to all checked-in participants, plus cash prizes &amp; merit certificates for winners.</p>
               </details>
-              <details>
+              <details class="rv">
                 <summary>What should we bring on symposium day?</summary>
                 <p class="faq-answer">Bring your valid college ID card, your Registration Pass QR (or screenshot/email), and your PPT/hardware prototype if registered for Technical Vision or Innovation Arena.</p>
               </details>
-              <details>
+              <details class="rv">
                 <summary>I closed the tab after paying. How do I get my pass back?</summary>
                 <p class="faq-answer">Click <strong>Find My Pass</strong> in the top bar and enter your Registration ID or Email along with your registered WhatsApp number to view and print your QR pass anytime.</p>
               </details>
-              <details>
+              <details class="rv">
                 <summary>Is on-spot registration available?</summary>
                 <p class="faq-answer">Limited on-spot registrations are accepted at the ECE Registration Desk from 8:45 AM to 9:30 AM (Cash / UPI), though online registration is recommended to lock your slot.</p>
               </details>
             </section>
 
-            <div class="panel">
+            <div class="panel rv">
               <h3>Campus Venue &amp; Directions</h3>
               <p style="margin:0 0 0.75rem;color:var(--text-muted);font-size:0.93rem;">
                 <strong>Annapoorana Engineering College (Autonomous)</strong><br>
@@ -3484,7 +3793,7 @@
       const showcaseGrid = document.getElementById('showcase-grid');
       if (showcaseGrid) {
         showcaseGrid.innerHTML = SHOWCASE_CARDS.map((item) => `
-          <article class="showcase-card">
+          <article class="showcase-card rv">
             ${item.photo ? `<img class="showcase-portrait" src="${escapeHtml(item.photo)}" width="${Number(item.photoWidth) || 360}" height="${Number(item.photoHeight) || 480}" alt="${escapeHtml(item.title)} — ${escapeHtml(item.role)}" loading="lazy" decoding="async">` : ''}
             <header>
               <div class="showcase-role">${escapeHtml(item.role)}</div>
@@ -3522,11 +3831,13 @@
       const now = Date.now();
       const diff = target - now;
 
+      const qfDaysEl = document.getElementById('qf-days');
       if (Number.isNaN(target) || diff <= 0) {
         document.getElementById('countdown-heading').textContent = 'Symposium Day is Here!';
         ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach((id) => {
           document.getElementById(id).textContent = '00';
         });
+        if (qfDaysEl) qfDaysEl.textContent = '0';
         return;
       }
 
@@ -3539,6 +3850,7 @@
       document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
       document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
       document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
+      if (qfDaysEl) qfDaysEl.textContent = String(days);
     }
 
     // =========================================================================
@@ -3793,7 +4105,7 @@
       events.forEach((evt) => {
         // Card in Events Grid
         const card = document.createElement('article');
-        card.className = 'event-card';
+        card.className = 'event-card rv';
         card.dataset.eventName = evt.name;
         const tagClass = evt.category === 'Technical' ? 'tag-tech' : 'tag-nontech';
         const staffSrc = getStaffSpriteForEvent(evt.no);
@@ -3843,6 +4155,7 @@
         label.querySelector('input').addEventListener('change', updateSummary);
         eventsChecklist.appendChild(label);
       });
+      observeReveals(eventsGrid);
     }
 
     // 3D Tilt & Liquid Glass Specular Glint for Event Cards (respecting reduced motion)
@@ -5575,14 +5888,317 @@
     }
 
     // =========================================================================
+    // AMBIENT CANVAS & SCROLL REVEAL DECORATIONS
+    // =========================================================================
+    let revealObserver = null;
+    function observeReveals(root = document) {
+      const els = root.querySelectorAll('.rv:not(.in), .trace:not(.in)');
+      if (!els.length) return;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced || !('IntersectionObserver' in window)) {
+        els.forEach((el) => el.classList.add('in'));
+        return;
+      }
+      if (!revealObserver) {
+        revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('in');
+                revealObserver.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12 }
+        );
+      }
+      els.forEach((el) => revealObserver.observe(el));
+    }
+
+    function initAmbientCanvas() {
+      const cv = document.getElementById('amb');
+      if (!cv) return () => {};
+      const g = cv.getContext('2d');
+      if (!g) return () => {};
+
+      let W = 0, H = 0, dpr = 1;
+      const PAL = ['#3f86e0', '#d6336c', '#c8861f', '#8f7bff', '#2a8aa8'];
+      const I = {
+        chip: (c, s) => {
+          c.strokeRect(-s / 2, -s / 2, s, s);
+          c.strokeRect(-s / 4, -s / 4, s / 2, s / 2);
+          c.beginPath();
+          for (let i = -1; i <= 1; i++) {
+            const p = (i * s) / 3.2;
+            c.moveTo(p, -s / 2); c.lineTo(p, -s * 0.7);
+            c.moveTo(p, s / 2); c.lineTo(p, s * 0.7);
+            c.moveTo(-s / 2, p); c.lineTo(-s * 0.7, p);
+            c.moveTo(s / 2, p); c.lineTo(s * 0.7, p);
+          }
+          c.stroke();
+        },
+        res: (c, s) => {
+          c.beginPath();
+          c.moveTo(-s, 0);
+          c.lineTo(-s * 0.55, 0);
+          for (let i = 0; i < 6; i++) {
+            c.lineTo(-s * 0.55 + (i + 0.5) * s * 0.18, i % 2 ? s * 0.22 : -s * 0.22);
+          }
+          c.lineTo(s * 0.55, 0);
+          c.lineTo(s, 0);
+          c.stroke();
+        },
+        cap: (c, s) => {
+          c.beginPath();
+          c.moveTo(-s, 0); c.lineTo(-s * 0.15, 0);
+          c.moveTo(-s * 0.15, -s * 0.4); c.lineTo(-s * 0.15, s * 0.4);
+          c.moveTo(s * 0.15, -s * 0.4); c.lineTo(s * 0.15, s * 0.4);
+          c.moveTo(s * 0.15, 0); c.lineTo(s, 0);
+          c.stroke();
+        },
+        dio: (c, s) => {
+          c.beginPath();
+          c.moveTo(-s, 0); c.lineTo(-s * 0.3, 0);
+          c.moveTo(-s * 0.3, -s * 0.35); c.lineTo(-s * 0.3, s * 0.35); c.lineTo(s * 0.3, 0); c.closePath();
+          c.moveTo(s * 0.3, -s * 0.35); c.lineTo(s * 0.3, s * 0.35);
+          c.moveTo(s * 0.3, 0); c.lineTo(s, 0);
+          c.stroke();
+        },
+        amp: (c, s) => {
+          c.beginPath();
+          c.moveTo(-s * 0.5, -s * 0.6); c.lineTo(s * 0.6, 0); c.lineTo(-s * 0.5, s * 0.6); c.closePath();
+          c.moveTo(-s, -s * 0.3); c.lineTo(-s * 0.5, -s * 0.3);
+          c.moveTo(-s, s * 0.3); c.lineTo(-s * 0.5, s * 0.3);
+          c.moveTo(s * 0.6, 0); c.lineTo(s, 0);
+          c.stroke();
+        },
+        wave: (c, s) => {
+          c.beginPath();
+          for (let x = -s; x <= s; x += 2) {
+            const y = Math.sin((x / s) * Math.PI * 2) * s * 0.4;
+            if (x === -s) c.moveTo(x, y);
+            else c.lineTo(x, y);
+          }
+          c.stroke();
+        },
+        tr: (c, s) => {
+          c.beginPath();
+          c.arc(0, 0, s * 0.55, 0, Math.PI * 2);
+          c.moveTo(-s * 0.2, -s * 0.35); c.lineTo(-s * 0.2, s * 0.35);
+          c.moveTo(-s * 0.2, -s * 0.12); c.lineTo(s * 0.25, -s * 0.4);
+          c.moveTo(-s * 0.2, s * 0.12); c.lineTo(s * 0.25, s * 0.4);
+          c.moveTo(-s * 0.9, 0); c.lineTo(-s * 0.2, 0);
+          c.stroke();
+        },
+        coil: (c, s) => {
+          c.beginPath();
+          for (let i = 0; i < 4; i++) {
+            c.arc(-s * 0.6 + i * s * 0.4, 0, s * 0.2, Math.PI, 0);
+          }
+          c.stroke();
+        }
+      };
+
+      const K = Object.keys(I);
+      const rnd = Math.random;
+      let items = [];
+      let dust = [];
+      let trp = [];
+      const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let rafId = null;
+      let elapsed = 0;
+      let lastNow = 0;
+      let disposed = false;
+
+      const TR = [
+        [[0, 0.2], [0.05, 0.2], [0.05, 0.34], [0.11, 0.34], [0.11, 0.4]],
+        [[1, 0.55], [0.95, 0.55], [0.95, 0.7], [0.9, 0.7], [0.9, 0.78]],
+        [[0, 0.72], [0.04, 0.72], [0.04, 0.86], [0.1, 0.86]],
+        [[1, 0.12], [0.96, 0.12], [0.96, 0.24]]
+      ];
+
+      function build() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        cv.width = Math.round(W * dpr);
+        cv.height = Math.round(H * dpr);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const n = W < 700 ? 14 : 26;
+        items = [...Array(n)].map((_, i) => ({
+          k: K[i % K.length],
+          b: rnd() * (H + 240),
+          x: i % 3 ? (i % 2 ? rnd() * 0.17 : 0.83 + rnd() * 0.17) : 0.1 + rnd() * 0.8,
+          d: 0.25 + rnd() * 0.6,
+          s: 16 + rnd() * 24,
+          r: rnd() * 6,
+          rs: (rnd() - 0.5) * 0.0006,
+          c: PAL[i % 5],
+          a: 0.22 + rnd() * 0.22,
+          v: -0.01 - rnd() * 0.02
+        }));
+        dust = [...Array(W < 700 ? 30 : 70)].map(() => ({
+          x: rnd() * W,
+          y: rnd() * H,
+          r: 0.8 + rnd() * 1.8,
+          v: 0.01 + rnd() * 0.03,
+          c: PAL[Math.floor(rnd() * 5)]
+        }));
+        trp = TR.map((p) => {
+          let L = 0;
+          const s = [];
+          for (let i = 1; i < p.length; i++) {
+            const d = Math.hypot((p[i][0] - p[i - 1][0]) * W, (p[i][1] - p[i - 1][1]) * H);
+            s.push(d);
+            L += d;
+          }
+          return { p, s, L };
+        });
+      }
+
+      function pt(tr, u) {
+        let d = u * tr.L;
+        for (let i = 0; i < tr.s.length; i++) {
+          if (d <= tr.s[i]) {
+            const f = tr.s[i] > 0 ? d / tr.s[i] : 0;
+            const a = tr.p[i], b = tr.p[i + 1];
+            return [(a[0] + (b[0] - a[0]) * f) * W, (a[1] + (b[1] - a[1]) * f) * H];
+          }
+          d -= tr.s[i];
+        }
+        const l = tr.p[tr.p.length - 1];
+        return [l[0] * W, l[1] * H];
+      }
+
+      function draw(t) {
+        g.clearRect(0, 0, W, H);
+        const sy = window.scrollY;
+        const M = H + 240;
+        g.lineJoin = 'round';
+        g.lineCap = 'round';
+
+        trp.forEach((tr, i) => {
+          g.beginPath();
+          tr.p.forEach((q, k) => (k ? g.lineTo(q[0] * W, q[1] * H) : g.moveTo(q[0] * W, q[1] * H)));
+          g.strokeStyle = 'rgba(63,134,224,.2)';
+          g.lineWidth = 2.4;
+          g.stroke();
+          const end = tr.p[tr.p.length - 1];
+          g.beginPath();
+          g.arc(end[0] * W, end[1] * H, 5, 0, Math.PI * 2);
+          g.strokeStyle = 'rgba(63,134,224,.45)';
+          g.stroke();
+          const u = (t * 0.00005 * (1 + i * 0.3) + i * 0.27) % 1;
+          const [x, y] = pt(tr, u);
+          g.beginPath();
+          g.arc(x, y, 9, 0, Math.PI * 2);
+          g.fillStyle = 'rgba(214,51,108,.18)';
+          g.fill();
+          g.beginPath();
+          g.arc(x, y, 3.5, 0, Math.PI * 2);
+          g.fillStyle = '#d6336c';
+          g.fill();
+        });
+
+        dust.forEach((p) => {
+          const y = ((p.y - sy * 0.1 - t * p.v) % H + H) % H;
+          g.globalAlpha = 0.4;
+          g.beginPath();
+          g.arc(p.x, y, p.r, 0, Math.PI * 2);
+          g.fillStyle = p.c;
+          g.fill();
+        });
+
+        items.forEach((it) => {
+          const y = ((it.b - sy * it.d * 0.8 + t * it.v) % M + M) % M - 120;
+          const x = it.x * W + Math.sin(t * 0.0005 + it.r) * 10;
+          g.save();
+          g.translate(x, y);
+          g.rotate(it.r + t * it.rs);
+          g.globalAlpha = Math.min(0.45, Math.max(0.2, it.a));
+          g.strokeStyle = it.c;
+          g.lineWidth = 2.2;
+          I[it.k](g, it.s);
+          g.restore();
+        });
+        g.globalAlpha = 1;
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        lastNow = 0;
+      }
+
+      function loop(now) {
+        if (disposed || document.hidden || reducedQuery.matches) {
+          rafId = null;
+          lastNow = 0;
+          return;
+        }
+        if (!lastNow) lastNow = now;
+        elapsed += Math.min(50, Math.max(0, now - lastNow));
+        lastNow = now;
+        draw(elapsed);
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function syncLoop() {
+        if (reducedQuery.matches) {
+          stopLoop();
+          draw(0);
+        } else if (!document.hidden && !disposed && rafId === null) {
+          lastNow = 0;
+          rafId = requestAnimationFrame(loop);
+        } else if (document.hidden) {
+          stopLoop();
+        }
+      }
+
+      const onResize = () => {
+        build();
+        draw(reducedQuery.matches ? 0 : elapsed);
+      };
+      const onScroll = () => {
+        if (reducedQuery.matches) draw(0);
+      };
+
+      window.addEventListener('resize', onResize, { passive: true });
+      window.addEventListener('scroll', onScroll, { passive: true });
+      document.addEventListener('visibilitychange', syncLoop);
+      reducedQuery.addEventListener('change', syncLoop);
+
+      window.__ambientStats = () => ({ icons: items.length, dust: dust.length });
+
+      build();
+      draw(0);
+      syncLoop();
+
+      return () => {
+        disposed = true;
+        stopLoop();
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('scroll', onScroll);
+        document.removeEventListener('visibilitychange', syncLoop);
+        reducedQuery.removeEventListener('change', syncLoop);
+      };
+    }
+
+    // =========================================================================
     // INIT
     // =========================================================================
     let cleanupHeroScene = null;
+    let cleanupAmbientCanvas = null;
 
     async function init() {
       renderLaunchInfo();
       updateCountdown();
       setInterval(updateCountdown, 1000);
+      observeReveals(document);
+      cleanupAmbientCanvas = initAmbientCanvas();
       try {
         cleanupHeroScene = initThreeScene();
       } catch (_) {
@@ -5595,6 +6211,10 @@
         if (typeof cleanupHeroScene === 'function') {
           cleanupHeroScene();
           cleanupHeroScene = null;
+        }
+        if (typeof cleanupAmbientCanvas === 'function') {
+          cleanupAmbientCanvas();
+          cleanupAmbientCanvas = null;
         }
       });
 
